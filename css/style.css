@@ -89,7 +89,7 @@
         display:grid; grid-template-columns: 1fr minmax(320px, 400px) 1fr;
         align-items:center; gap:20px; position:relative;
       }
-      .side{ position:relative; z-index:3; padding:55px 0 8px; transition:opacity .5s ease; }
+      .side{ position:relative; z-index:3; padding:55px 0 8px; transition:opacity .5s ease; cursor:pointer; }
       /* Headings cross-fade like Adham: the side the mouse is on stays
          full, the opposite side fades out. Resting state is both full. */
       .side h2{

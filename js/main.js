@@ -54,6 +54,7 @@
            far edge. The wipe eases toward its target (.5s CSS transition).
            Mouseleave resets to the 50/50 resting state. */
         var lastTap = 0;
+        var sideLock = null;
         function setSplit(p) {
           p = Math.max(0, Math.min(1, p));
           wipe.style.clipPath = 'inset(0 ' + (p * 100) + '% 0 0)';
@@ -72,11 +73,21 @@
            header), it returns to the 50/50 resting state. */
         window.addEventListener('pointermove', function (e) {
           if (e.pointerType === 'touch') return;
+          if (sideLock !== null) return;
           if (Date.now() - lastTap < 1500) return;
           var r = hero.getBoundingClientRect();
           if (e.clientY < r.top || e.clientY > r.bottom) { setSplit(0.5); return; }
           setSplit((e.clientX - r.left) / r.width);
         });
+        /* Hovering a side heading shows that side FULL in the centre
+           portrait — left = 100% artwork, right = 100% photo. Before,
+           the split was only proportional to mouse x, so the full
+           image only appeared when the mouse reached the far edge
+           white space; hovering the heading itself gave only ~80%. */
+        sideL.addEventListener('mouseenter', function () { sideLock = 0; setSplit(0); });
+        sideR.addEventListener('mouseenter', function () { sideLock = 1; setSplit(1); });
+        sideL.addEventListener('mouseleave', function () { sideLock = null; setSplit(0.5); });
+        sideR.addEventListener('mouseleave', function () { sideLock = null; setSplit(0.5); });
         document.addEventListener('mouseleave', function () {
           setSplit(0.5);
         });
