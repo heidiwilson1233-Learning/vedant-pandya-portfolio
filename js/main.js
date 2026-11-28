@@ -1,6 +1,40 @@
 (function () {
         var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+        /* ---------- Dennis-style intro (homepage only) ---------- */
+        /* Black curtain, one greeting at a time in the centre, then it
+           lifts to reveal the site. Same words as Dennis's site, plus
+           Welcome and Hi at the start. Click anywhere to skip. */
+        var intro = document.getElementById('vpIntro');
+        if (intro) {
+          var introWord = document.getElementById('vpIntroWord');
+          var introWords = ['Welcome', 'Hi', 'Hello', 'Bonjour', 'स्वागत हे', 'Ciao', 'Olá', 'おい', 'Hallå', 'Guten tag', 'Hallo'];
+          var introDone = false;
+          document.body.classList.add('vp-intro-lock');
+          function finishIntro() {
+            if (introDone) return;
+            introDone = true;
+            document.body.classList.remove('vp-intro-lock');
+            intro.classList.add('lift');
+            setTimeout(function () { if (intro.parentNode) intro.parentNode.removeChild(intro); }, 900);
+          }
+          if (reduceMotion) { finishIntro(); }
+          else {
+            var wi = 0;
+            var introTimer = setInterval(function () {
+              wi++;
+              if (wi >= introWords.length) { clearInterval(introTimer); finishIntro(); return; }
+              var box = intro.querySelector('.vp-intro-words');
+              box.classList.add('swap');
+              setTimeout(function () {
+                introWord.textContent = introWords[wi];
+                box.classList.remove('swap');
+              }, 160);
+            }, 200);
+            intro.addEventListener('click', function () { clearInterval(introTimer); finishIntro(); });
+          }
+        }
+
         /* ---------- Adham-style wipe hero (homepage only) ---------- */
         var wipe = document.getElementById('wipe');
         if (wipe && document.getElementById('heroSec') && document.getElementById('sideSolver')

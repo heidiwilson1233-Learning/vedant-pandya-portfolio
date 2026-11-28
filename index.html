@@ -54,10 +54,18 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,500&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/style.css?v=4">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Noto+Sans+Devanagari:wght@500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css?v=5">
     <link rel="preload" as="image" href="assets/solver-tall.jpg" fetchpriority="high">
   </head>
   <body>
+    <!-- Dennis Snellenberg-style intro: black screen, one greeting at a
+         time in the centre, then the curtain lifts to reveal the site.
+         Words cycle Welcome, Hi, Hello, Bonjour, स्वागत हे, Ciao, Olá,
+         おい, Hallå, Guten tag, Hallo. Click anywhere to skip. -->
+    <div class="vp-intro" id="vpIntro" aria-hidden="true">
+      <div class="vp-intro-words"><span class="vp-intro-dot" aria-hidden="true"></span><span id="vpIntroWord">Welcome</span></div>
+    </div>
     <header class="site">
       <div class="header-in">
         <a class="brand" href="#top" aria-label="Vedant Pandya — home">
@@ -502,7 +510,7 @@
       </div>
     </footer>
 
-    <script src="js/main.js?v=4" defer></script>
+    <script src="js/main.js?v=5" defer></script>
 
     <!-- ===== Vedant's AI assistant — Zendesk-style chat, bottom-left ===== -->
     <div class="vp-chat" id="vpChat" aria-label="Chat with Vedant's AI assistant">

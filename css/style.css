@@ -689,3 +689,35 @@
       @media (prefers-reduced-motion: reduce){
         .vp-panel, .vp-launcher, .vp-teaser, .vp-msg, .vp-typing i{ transition:none; animation:none; }
       }
+
+      /* ---------- Dennis-style intro (homepage only) ---------- */
+      /* Black curtain, #141517 like Dennis's --color-dark-dark, white
+         greeting in the centre, small white dot to its left, then the
+         curtain lifts with a rounded bottom edge to reveal the site. */
+      body.vp-intro-lock{ overflow:hidden; }
+      .vp-intro{
+        position:fixed; inset:0; z-index:200; background:#141517; color:#fff;
+        display:flex; align-items:center; justify-content:center;
+        cursor:pointer; transition:transform .8s cubic-bezier(.76,0,.24,1);
+        border-bottom-left-radius:0; border-bottom-right-radius:0;
+      }
+      .vp-intro.lift{ transform:translateY(-100%); border-bottom-left-radius:50% 6%; border-bottom-right-radius:50% 6%; }
+      .vp-intro-words{
+        position:relative; padding-left:calc(clamp(16px, 1.2vw, 19px) + 14px);
+        font-family:"Inter","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;
+        font-weight:500; font-size:calc(clamp(3.25em, 5vw, 4.5em) * .75);
+        line-height:1.1; letter-spacing:-.02em; white-space:nowrap;
+        -webkit-font-smoothing:antialiased;
+      }
+      .vp-intro-words span{ display:inline-block; transition:opacity .16s ease, transform .16s ease; }
+      .vp-intro-words.swap span:last-child{ opacity:0; transform:translateY(8px); }
+      .vp-intro-dot{
+        position:absolute; left:0; top:47%; width:calc(clamp(16px, 1.2vw, 19px) / 1.65);
+        height:calc(clamp(16px, 1.2vw, 19px) / 1.65); border-radius:50%; background:#fff;
+      }
+      @media (max-width: 560px){
+        .vp-intro-words{ font-size:calc(clamp(3.25em, 5vw, 4.5em) * .55); }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .vp-intro{ transition:none; }
+      }
