@@ -239,7 +239,14 @@
                full URL -> clickable link, email -> mailto link,
                bare LinkedIn handle -> full profile link. */
             return s.replace(/(https?:\/\/[^\s<]+)|([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})|(vedant-pandya10)/g, function (m, url, email, handle) {
-              if (url) return '<a href="' + url + '" target="_blank" rel="noopener">' + url + '</a>';
+              if (url) {
+                /* Strip trailing sentence punctuation (e.g. the full stop
+                   after ".../vedant-pandya10.") out of the href — it was
+                   being included in the link and breaking it. */
+                var clean = url.replace(/[.,;:!?\)\]]+$/, '');
+                var trail = url.slice(clean.length);
+                return '<a href="' + clean + '" target="_blank" rel="noopener">' + clean + '</a>' + trail;
+              }
               if (email) return '<a href="mailto:' + email + '">' + email + '</a>';
               return '<a href="https://www.linkedin.com/in/vedant-pandya10" target="_blank" rel="noopener">vedant-pandya10</a>';
             });
