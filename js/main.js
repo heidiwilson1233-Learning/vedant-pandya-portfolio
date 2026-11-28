@@ -20,18 +20,29 @@
           }
           if (reduceMotion) { finishIntro(); }
           else {
+            /* Dennis's pace, from his own code: 0.5s pause, words fade
+               in over 0.8s, then the curtain lifts over 0.8s. Each word
+               now holds 300ms fully readable (was 200ms, mostly fading)
+               and the last word holds an extra 400ms before the lift. */
             var wi = 0;
-            var introTimer = setInterval(function () {
-              wi++;
-              if (wi >= introWords.length) { clearInterval(introTimer); finishIntro(); return; }
-              var box = intro.querySelector('.vp-intro-words');
-              box.classList.add('swap');
-              setTimeout(function () {
-                introWord.textContent = introWords[wi];
-                box.classList.remove('swap');
-              }, 160);
-            }, 200);
-            intro.addEventListener('click', function () { clearInterval(introTimer); finishIntro(); });
+            var introTimer = null;
+            var introStart = setTimeout(function () {
+              introTimer = setInterval(function () {
+                wi++;
+                if (wi >= introWords.length) {
+                  clearInterval(introTimer);
+                  setTimeout(finishIntro, 400);
+                  return;
+                }
+                var box = intro.querySelector('.vp-intro-words');
+                box.classList.add('swap');
+                setTimeout(function () {
+                  introWord.textContent = introWords[wi];
+                  box.classList.remove('swap');
+                }, 120);
+              }, 300);
+            }, 500);
+            intro.addEventListener('click', function () { clearTimeout(introStart); if (introTimer) clearInterval(introTimer); finishIntro(); });
           }
         }
 
