@@ -180,4 +180,130 @@
         });
         var yearEl = document.getElementById('year');
         if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+        /* ---------- Vedant's AI assistant — Zendesk-style chat (homepage) ---------- */
+        /* Bottom-left launcher + panel. Rule-based answers, scoped strictly
+           to Vedant and his work (projects, experience, services, books,
+           contact). Anything else gets the scope guard, never a made-up
+           answer and never a general-knowledge reply. */
+        var chat = document.getElementById('vpChat');
+        if (chat) {
+          var launcher = document.getElementById('vpLauncher');
+          var panel = document.getElementById('vpPanel');
+          var chatBody = document.getElementById('vpBody');
+          var chatForm = document.getElementById('vpForm');
+          var chatInput = document.getElementById('vpInput');
+          var chatClose = document.getElementById('vpClose');
+          var teaser = document.getElementById('vpTeaser');
+          var teaserX = document.getElementById('vpTeaserX');
+          var chipsBox = document.getElementById('vpChips');
+          var finePointer = window.matchMedia('(pointer:fine)').matches;
+
+          /* Specific projects first, general "what did he build" after. */
+          var ANSWERS = [
+            { re: /roadmap|43 project/, text: 'The customer-service AI roadmap is a plan of 43 practical AI projects, ordered by value and risk — quick wins first, sensitive work later — so a business can adopt AI step by step instead of guessing.' },
+            { re: /reportflow|report/, text: 'ReportFlow connects to a spreadsheet, prepares the report on schedule and emails it automatically — daily, weekly or monthly. No more manual report-making.' },
+            { re: /inventory|purchase|stock/, text: 'The inventory and purchase system keeps products, stock, suppliers, purchases and Purchase Orders in one place, so the business always knows what is in stock and what is on order.' },
+            { re: /tally|account/, text: 'The accounting connection links desktop Tally with a cloud platform, so figures stay in sync while the team keeps using the Tally they already know.' },
+            { re: /feedback|278|record|customer record/, text: 'He studied 278,000+ customer-service records, found the problems customers kept repeating, and ranked what to fix first — with real customer quotes as evidence.' },
+            { re: /vunoti|store|shop|cloth/, text: 'Vunoti is an online store where he improved how customers choose matching clothing sets, sizes and prices, so choosing the right product is simple.' },
+            { re: /data automation|connect.*system|sync/, text: 'Business data automation connects customer-service, sales, shipping and reporting tools, so information is entered once and stays updated everywhere.' },
+            { re: /support system|support assist|chatbot|assistant/, text: 'The AI customer support system understands customer questions, finds the right information from approved business content, completes approved tasks, and hands difficult cases to a person.' },
+            { re: /built|build|project|work|portfolio|system/, text: 'He has built 8 systems: an AI customer support system, a 43-project AI roadmap, ReportFlow for automatic reports, an inventory & purchase system, a Tally accounting connection, feedback analysis over 278,000+ records, the Vunoti online store, and business data automation. Open any card under "Some of my latest work" to see how each one works.' },
+            { re: /experience|years|background|who is|about vedant|about him|career|job/, text: 'Vedant has 4+ years at Group Bayport in Ahmedabad, leading cross-functional project delivery and managing reporting and operations teams. His background is B.Com with operations and analytics.' },
+            { re: /service|offer|what.*do|what can/, text: 'He offers AI chatbots and support automation, reporting automation, inventory systems, accounting connections, online stores and business data automation — see the Services page for all 20.' },
+            { re: /book|author|writ/, text: 'He has written 6 technical books on AI, covering AI failure analysis, integration engineering and related topics.' },
+            { re: /contact|email|hire|talk|reach|call/, text: 'Email him at pvedant881@gmail.com — he replies himself. You can also find him on LinkedIn (vedant-pandya10).' },
+            { re: /price|cost|charge|fee|rate/, text: 'He quotes after understanding the problem, because every business is different. Email him the problem first and he will take it from there.' },
+            { re: /who are you|what are you|your name/, text: 'I am a demo assistant on Vedant\u2019s site. I only answer questions about Vedant and his work — his projects, experience, services and books.' },
+            { re: /^(hi|hello|hey|namaste)\b/, text: 'Hi! Ask me what Vedant has built, how much experience he has, or how to contact him.' }
+          ];
+          var SCOPE_GUARD = 'I only answer questions about Vedant and his work — his projects, experience, services, books, or how to contact him. Try one of the suggestions below.';
+          function answerFor(q) {
+            var s = q.toLowerCase();
+            for (var i = 0; i < ANSWERS.length; i++) {
+              if (ANSWERS[i].re.test(s)) return ANSWERS[i].text;
+            }
+            return SCOPE_GUARD;
+          }
+          function scrollChat() { chatBody.scrollTop = chatBody.scrollHeight; }
+          function addMsg(who, text) {
+            var d = document.createElement('div');
+            d.className = 'vp-msg ' + who;
+            d.textContent = text;
+            chatBody.appendChild(d);
+            scrollChat();
+          }
+          function ask(q) {
+            var t = (q || '').trim();
+            if (!t) return;
+            addMsg('me', t);
+            var typing = document.createElement('div');
+            typing.className = 'vp-typing';
+            typing.setAttribute('aria-hidden', 'true');
+            typing.innerHTML = '<i></i><i></i><i></i>';
+            chatBody.appendChild(typing);
+            scrollChat();
+            setTimeout(function () {
+              if (typing.parentNode) typing.parentNode.removeChild(typing);
+              addMsg('bot', answerFor(t));
+            }, reduceMotion ? 60 : 650);
+          }
+          function openChat() {
+            chat.classList.add('open');
+            panel.setAttribute('aria-hidden', 'false');
+            launcher.setAttribute('aria-expanded', 'true');
+            hideTeaser(true);
+            if (finePointer) chatInput.focus();
+          }
+          function closeChat() {
+            chat.classList.remove('open');
+            panel.setAttribute('aria-hidden', 'true');
+            launcher.setAttribute('aria-expanded', 'false');
+            launcher.focus();
+          }
+          function hideTeaser(remember) {
+            if (!teaser) return;
+            teaser.classList.add('hide');
+            if (remember) { try { sessionStorage.setItem('vpTeaserSeen', '1'); } catch (e) {} }
+          }
+          launcher.addEventListener('click', function () {
+            if (chat.classList.contains('open')) closeChat(); else openChat();
+          });
+          chatClose.addEventListener('click', closeChat);
+          document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && chat.classList.contains('open')) closeChat();
+          });
+          chatForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            ask(chatInput.value);
+            chatInput.value = '';
+            chatInput.focus();
+          });
+          var SUGGESTIONS = ['What has he built?', 'How much experience?', 'Can AI help my business?', 'How do I contact him?'];
+          SUGGESTIONS.forEach(function (s) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'vp-chip';
+            b.textContent = s;
+            b.addEventListener('click', function () { ask(s); });
+            chipsBox.appendChild(b);
+          });
+          addMsg('bot', 'Hi, I\u2019m Vedant\u2019s AI assistant. Ask me what he has built, how much experience he has, or how to contact him.');
+          /* Catchy teaser pop: springs in a few seconds after load, once per session. */
+          if (teaser) {
+            var seen = false;
+            try { seen = !!sessionStorage.getItem('vpTeaserSeen'); } catch (e) {}
+            if (!seen) {
+              setTimeout(function () {
+                if (!chat.classList.contains('open')) teaser.classList.add('show');
+              }, reduceMotion ? 200 : 2600);
+            }
+            teaserX.addEventListener('click', function () { hideTeaser(true); });
+            teaser.addEventListener('click', function (e) {
+              if (e.target === teaserX) return;
+              openChat();
+            });
+          }
+        }
       })();
