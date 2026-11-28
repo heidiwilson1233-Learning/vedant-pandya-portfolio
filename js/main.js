@@ -234,6 +234,37 @@
             chatBody.appendChild(d);
             scrollChat();
           }
+          /* Groq AI runs through our own /api/chat serverless function,
+             so the API key never appears in this file — GitHub push
+             protection refuses any commit containing the key. The key
+             lives in Vercel as the GROQ_API_KEY environment variable.
+             If the call fails for any reason (offline, rate limit),
+             the ready answers below take over. */
+          var CHAT_API_URL = '/api/chat';
+          var chatHistory = [];
+          function askGroq(userText, onDone) {
+            var ctrl = null;
+            var timer = null;
+            try { ctrl = new AbortController(); } catch (e) { ctrl = null; }
+            if (ctrl) timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 20000);
+            var messages = chatHistory.slice(-6).concat([{ role: 'user', content: userText }]);
+            fetch(CHAT_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ messages: messages }),
+              signal: ctrl ? ctrl.signal : undefined
+            }).then(function (r) {
+              if (timer) clearTimeout(timer);
+              if (!r.ok) throw new Error('chat ' + r.status);
+              return r.json();
+            }).then(function (d) {
+              var c = d && d.reply;
+              onDone(c && c.trim() ? c.trim() : null);
+            }).catch(function () {
+              if (timer) clearTimeout(timer);
+              onDone(null);
+            });
+          }
           function ask(q) {
             var t = (q || '').trim();
             if (!t) return;
@@ -244,10 +275,12 @@
             typing.innerHTML = '<i></i><i></i><i></i>';
             chatBody.appendChild(typing);
             scrollChat();
-            setTimeout(function () {
+            askGroq(t, function (groqText) {
               if (typing.parentNode) typing.parentNode.removeChild(typing);
-              addMsg('bot', answerFor(t));
-            }, reduceMotion ? 60 : 650);
+              var reply = groqText || answerFor(t);
+              addMsg('bot', reply);
+              chatHistory.push({ role: 'user', content: t }, { role: 'assistant', content: reply });
+            });
           }
           function openChat() {
             chat.classList.add('open');
