@@ -213,7 +213,7 @@
             { re: /experience|years|background|who is|about vedant|about him|career|job/, text: 'Vedant has 4+ years at Group Bayport in Ahmedabad, leading cross-functional project delivery and managing reporting and operations teams. His background is B.Com with operations and analytics.' },
             { re: /service|offer|what.*do|what can/, text: 'He offers AI chatbots and support automation, reporting automation, inventory systems, accounting connections, online stores and business data automation — see the Services page for all 20.' },
             { re: /book|author|writ/, text: 'He has written 6 technical books on AI, covering AI failure analysis, integration engineering and related topics.' },
-            { re: /contact|email|hire|talk|reach|call/, text: 'Email him at pvedant881@gmail.com — he replies himself. You can also find him on LinkedIn: https://www.linkedin.com/in/vedant-pandya10' },
+            { re: /contact|email|hire|talk|reach|call/, text: 'Email him at pvedant881@gmail.com — he replies himself. You can also find him on LinkedIn: www.linkedin.com/in/vedant-pandya10' },
             { re: /price|cost|charge|fee|rate/, text: 'He quotes after understanding the problem, because every business is different. Email him the problem first and he will take it from there.' },
             { re: /who are you|what are you|your name/, text: 'I am a demo assistant on Vedant\u2019s site. I only answer questions about Vedant and his work — his projects, experience, services and books.' },
             { re: /^(hi|hello|hey|namaste)\b/, text: 'Hi! Ask me what Vedant has built, how much experience he has, or how to contact him.' }
@@ -236,19 +236,23 @@
             var s = String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
             /* Single pass, so a link is never re-processed and nested:
-               full URL -> clickable link, email -> mailto link,
-               bare LinkedIn handle -> full profile link. */
-            return s.replace(/(https?:\/\/[^\s<]+)|([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})|(vedant-pandya10)/g, function (m, url, email, handle) {
-              if (url) {
+               full URL / www. URL -> clickable link shown as
+               www.linkedin.com/in/vedant-pandya10 (no https:// in the
+               text), email -> mailto link, bare handle -> profile link. */
+            return s.replace(/(https?:\/\/[^\s<]+)|(www\.[^\s<]+)|([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})|(vedant-pandya10)/g, function (m, url, www, email, handle) {
+              if (url || www) {
                 /* Strip trailing sentence punctuation (e.g. the full stop
                    after ".../vedant-pandya10.") out of the href — it was
                    being included in the link and breaking it. */
-                var clean = url.replace(/[.,;:!?\)\]]+$/, '');
-                var trail = url.slice(clean.length);
-                return '<a href="' + clean + '" target="_blank" rel="noopener">' + clean + '</a>' + trail;
+                var raw = url || www;
+                var clean = raw.replace(/[.,;:!?\)\]]+$/, '');
+                var trail = raw.slice(clean.length);
+                var href = url ? clean : 'https://' + clean;
+                var label = clean.replace(/^https?:\/\//, '');
+                return '<a href="' + href + '" target="_blank" rel="noopener">' + label + '</a>' + trail;
               }
               if (email) return '<a href="mailto:' + email + '">' + email + '</a>';
-              return '<a href="https://www.linkedin.com/in/vedant-pandya10" target="_blank" rel="noopener">vedant-pandya10</a>';
+              return '<a href="https://www.linkedin.com/in/vedant-pandya10" target="_blank" rel="noopener">www.linkedin.com/in/vedant-pandya10</a>';
             });
           }
           function addMsg(who, text) {
