@@ -708,12 +708,8 @@
         font-weight:500; font-size:calc(clamp(3.25em, 5vw, 4.5em) * .75);
         line-height:1.1; letter-spacing:-.02em; white-space:nowrap;
         -webkit-font-smoothing:antialiased;
-        /* Dennis: words fade in over 0.8s after a 0.5s pause. */
-        opacity:0; transform:translateY(20px);
-        animation:vp-intro-in .8s cubic-bezier(.22,1,.36,1) .5s forwards;
       }
-      @keyframes vp-intro-in{ to{ opacity:1; transform:none; } }
-      .vp-intro-words span{ display:inline-block; transition:opacity .12s ease, transform .12s ease; }
+      .vp-intro-words span{ display:inline-block; transition:opacity .16s ease, transform .16s ease; }
       .vp-intro-words.swap span:last-child{ opacity:0; transform:translateY(8px); }
       .vp-intro-dot{
         position:absolute; left:0; top:47%; width:calc(clamp(16px, 1.2vw, 19px) / 1.65);
