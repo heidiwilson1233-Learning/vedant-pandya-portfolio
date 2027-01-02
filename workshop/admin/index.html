@@ -12,11 +12,11 @@
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:DM,system-ui,sans-serif}
 h1,h2,h3{font-family:Mont,system-ui,sans-serif}
 .layout{display:flex;min-height:100vh}
-aside{width:248px;flex:0 0 248px;background:#fff;border-right:1.5px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100vh;overflow:auto}
+aside{width:264px;flex:0 0 264px;box-sizing:border-box;background:#fff;border-right:1.5px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100vh;overflow:auto}
 aside .brand{font-family:Mont,system-ui,sans-serif;font-weight:800;font-size:1.15rem}
 aside .tag{color:var(--muted);font-size:.85rem;margin:4px 0 18px}
 aside h4{margin:18px 8px 6px;font-size:.75rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
-aside button.nav{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;border-radius:12px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+aside button.nav{display:block;width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:break-word;text-align:left;background:none;border:0;padding:10px 12px;border-radius:12px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
 aside button.nav:hover{background:var(--paper)}aside button.nav.on{background:#fdeee8;color:var(--btn)}
 main{flex:1;padding:26px clamp(16px,3vw,40px) 70px;min-width:0}
 .card{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:22px;margin-top:18px}
