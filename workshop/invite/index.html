@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex,nofollow"/>
+<title>Invitation | Unschool AI</title>
+<link rel="icon" type="image/svg+xml" href="/workshop/favicon.svg"/>
+<style>
+:root{--paper:#f7f7f2;--ink:#161612;--orange:#e54c22;--btn:#c74018;--teal:#165d50}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:DM,system-ui,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:48px 20px}
+h1{font-family:Mont,system-ui,sans-serif;font-size:2rem}
+.card{background:#fff;border:1px solid #e3e1d5;border-radius:18px;padding:28px}
+button{border:0;border-radius:999px;padding:13px 24px;font:inherit;font-weight:700;cursor:pointer}
+.accept{background:var(--btn);color:#fff}.decline{background:#fff;border:1px solid #cfcaba;color:var(--ink);margin-left:10px}
+button:disabled{opacity:.55;cursor:wait}#msg{margin-top:18px;line-height:1.55}
+a{color:var(--teal);font-weight:700}
+</style></head><body><main class="wrap">
+<p><a href="/workshop/">Unschool AI</a></p>
+<h1>Your invitation</h1>
+<div class="card">
+<p>A batch you waitlisted for is now published. Accepting sends a place request — no seat is reserved until staff confirm, and no payment is taken now.</p>
+<button class="accept" id="accept" type="button">Accept — request my place</button>
+<button class="decline" id="decline" type="button">Decline</button>
+<p id="msg" role="status"></p>
+</div></main>
+<script>
+var token=new URLSearchParams(location.search).get('token')||'';
+var msg=document.getElementById('msg');
+if(!token){msg.textContent='This invitation link is missing its token. Please use the link from your email, or check current availability on the enroll page.';}
+function respond(decision){
+  var a=document.getElementById('accept'),d=document.getElementById('decline');
+  a.disabled=d.disabled=true;msg.textContent='Saving your response…';
+  fetch('/workshop/api/invitations/respond',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({token:token,decision:decision})})
+  .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+  .then(function(x){
+    msg.textContent=x.j.message||(x.ok?'Done.':'Something went wrong. Please retry.');
+    if(x.ok&&x.j.reference)msg.textContent+=' Reference: '+x.j.reference+'.';
+    if(!x.ok)a.disabled=d.disabled=false;
+  }).catch(function(){msg.textContent='Network error. Please retry.';a.disabled=d.disabled=false;});
+}
+document.getElementById('accept').onclick=function(){respond('accept')};
+document.getElementById('decline').onclick=function(){respond('decline')};
+</script></body></html>

@@ -1,1 +1,48 @@
-{"rewrites": [{"destination": "/api/enroll", "source": "/workshop/api/enroll"}, {"destination": "/api/sessions", "source": "/workshop/api/sessions"}, {"source": "/workshop/api/admin", "destination": "/api/admin"}]}
+{
+  "rewrites": [
+    {
+      "source": "/workshop/api/enroll",
+      "destination": "/api/enroll"
+    },
+    {
+      "source": "/workshop/api/sessions",
+      "destination": "/api/sessions"
+    },
+    {
+      "source": "/workshop/api/admin",
+      "destination": "/api/admin"
+    },
+    {
+      "source": "/workshop/api/catalogue",
+      "destination": "/api/catalogue"
+    },
+    {
+      "source": "/workshop/api/availability",
+      "destination": "/api/availability"
+    },
+    {
+      "source": "/workshop/api/registrations",
+      "destination": "/api/registrations"
+    },
+    {
+      "source": "/workshop/api/content",
+      "destination": "/api/content"
+    },
+    {
+      "source": "/workshop/api/notify",
+      "destination": "/api/notify"
+    },
+    {
+      "source": "/workshop/api/verify",
+      "destination": "/api/verify"
+    },
+    {
+      "source": "/workshop/api/invitations/respond",
+      "destination": "/api/invitations"
+    },
+    {
+      "source": "/workshop/api/webhooks/email",
+      "destination": "/api/webhook-email"
+    }
+  ]
+}

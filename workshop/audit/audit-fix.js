@@ -68,8 +68,39 @@ if(/\/workshop\/enroll\/?$/.test(location.pathname)){
   scan();setInterval(scan,1500);
   /* duplicate + honest preview submit for catalogue items */
   const form=$('form');let sending=false;
-  form&&form.addEventListener('submit',e=>{if(sending){e.preventDefault();return}sending=true;setTimeout(()=>sending=false,4000);
-   if(!sel.value){e.preventDefault();box.innerHTML='<strong>Please choose an offering first.</strong>';sel.focus()}});
+  /* Backend-plan contract: POST /workshop/api/registrations with retry key.
+     Server derives fee/status; receipt shows the reference. Same key on
+     retry, so double-click/timeout can never create a duplicate. */
+  let retryKey='rk-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+  form&&form.addEventListener('submit',e=>{
+   e.preventDefault();
+   if(sending)return;
+   if(!sel.value){box.innerHTML='<strong>Please choose an offering first.</strong>';sel.focus();return}
+   const fd=new FormData(form);
+   const selects=$$('select',form);
+   const payload={fullName:fd.get('fullName'),email:fd.get('email'),website:fd.get('website')||'',
+    consent:!!fd.get('consent'),offering:sel.value,
+    country:selects[1]?selects[1].value:'IN',
+    time_zone:selects[2]?selects[2].value:'Asia/Kolkata',
+    session_id:selects[3]&&selects[3].value&&selects[3].value!=='wait'?selects[3].value:null,
+    retry_key:retryKey,consent_version:'v1',source:'workshop_enroll'};
+   const item=CAT.find(x=>x.id===sel.value);
+   sending=true;box.innerHTML='<strong>Saving your registration…</strong>';
+   fetch('/workshop/api/registrations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+   .then(r=>r.json().then(j=>({ok:r.ok,j})))
+   .then(({ok,j})=>{
+     sending=false;
+     if(ok&&j.ok){
+       retryKey='rk-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+       box.innerHTML='<strong>Registration received.</strong><br>'+(item?item.title:sel.value)+
+        (j.reference?'<br>Reference: <strong>'+j.reference+'</strong>':'')+
+        '<br>Status: '+j.status+(j.status==='waitlisted'?' — no seat is reserved and no payment is taken. We will email dates and next steps.':' — we will email once your seat is confirmed.');
+       form.reset();sel.value=item?item.id:'';
+     }else{
+       box.innerHTML='<strong>'+(j.message||'Unable to save your registration. Please retry.')+'</strong>';
+     }
+   }).catch(()=>{sending=false;box.innerHTML='<strong>Network error — your details are kept. Press Register again to retry safely (no duplicate will be created).</strong>';});
+  });
   return true};
  if(!setup()){const iv=setInterval(()=>{if(setup())clearInterval(iv)},300);setTimeout(()=>clearInterval(iv),8000)}
 }
