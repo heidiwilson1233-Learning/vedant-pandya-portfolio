@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2400" viewBox="0 0 1600 2400">
+  <rect width="1600" height="2400" fill="#10243A"/>
+  <rect x="0" y="0" width="1600" height="14" fill="#007F86"/>
+  <rect x="0" y="2386" width="1600" height="14" fill="#007F86"/>
+  <!-- motif: three parties and the bridge -->
+  <g font-family="Georgia, serif" text-anchor="middle">
+    <rect x="180" y="420" width="300" height="170" rx="14" fill="#DDEFF5"/>
+    <text x="330" y="490" font-size="42" font-weight="bold" fill="#10243A">SERVER</text>
+    <text x="330" y="545" font-size="28" fill="#687580">tools + UI</text>
+    <rect x="650" y="420" width="300" height="170" rx="14" fill="#007F86"/>
+    <text x="800" y="490" font-size="42" font-weight="bold" fill="#FFFFFF">HOST</text>
+    <text x="800" y="545" font-size="28" fill="#DDEFF5">renders + relays</text>
+    <rect x="1120" y="420" width="300" height="170" rx="14" fill="#D97736"/>
+    <text x="1270" y="490" font-size="42" font-weight="bold" fill="#FFFFFF">VIEW</text>
+    <text x="1270" y="545" font-size="28" fill="#FFFFFF">the interface</text>
+    <line x1="480" y1="505" x2="650" y2="505" stroke="#FFFFFF" stroke-width="6"/>
+    <line x1="950" y1="505" x2="1120" y2="505" stroke="#FFFFFF" stroke-width="6"/>
+    <line x1="330" y1="640" x2="1270" y2="640" stroke="#C94A4A" stroke-width="5" stroke-dasharray="18 12"/>
+    <text x="800" y="690" font-size="26" fill="#C94A4A">✕ no direct server ↔ view connection</text>
+    <!-- small UI window -->
+    <rect x="480" y="780" width="640" height="300" rx="16" fill="#FFFFFF"/>
+    <rect x="480" y="780" width="640" height="52" rx="16" fill="#DDEFF5"/>
+    <circle cx="520" cy="806" r="10" fill="#C94A4A"/>
+    <circle cx="552" cy="806" r="10" fill="#D97736"/>
+    <circle cx="584" cy="806" r="10" fill="#27845D"/>
+    <rect x="520" y="870" width="280" height="34" rx="8" fill="#10243A"/>
+    <rect x="520" y="930" width="560" height="22" rx="8" fill="#DDEFF5"/>
+    <rect x="520" y="970" width="420" height="22" rx="8" fill="#DDEFF5"/>
+    <rect x="860" y="860" width="200" height="52" rx="10" fill="#007F86"/>
+    <text x="960" y="895" font-size="26" font-weight="bold" fill="#FFFFFF">Approve</text>
+  </g>
+  <g font-family="Georgia, serif" text-anchor="middle">
+    <text x="800" y="1330" font-size="96" font-weight="bold" fill="#FFFFFF">THE MCP APPS</text>
+    <text x="800" y="1440" font-size="96" font-weight="bold" fill="#FFFFFF">ARCHITECTURE</text>
+    <text x="800" y="1550" font-size="96" font-weight="bold" fill="#FFFFFF">ATLAS</text>
+    <text x="800" y="1660" font-size="40" fill="#7FC4C8">A Visual Engineering Guide to Building</text>
+    <text x="800" y="1715" font-size="40" fill="#7FC4C8">Interactive AI Applications, Secure Tool</text>
+    <text x="800" y="1770" font-size="40" fill="#7FC4C8">Interfaces, and Embedded Workflows</text>
+    <text x="800" y="1960" font-size="52" font-weight="bold" fill="#FFFFFF">Eliza Hartmere</text>
+    <text x="800" y="2040" font-size="36" fill="#DDEFF5">Edition 2027</text>
+  </g>
+</svg>
