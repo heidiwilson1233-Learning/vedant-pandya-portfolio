@@ -3,6 +3,8 @@
 // (email + scrypt password hash + role). Role checked on every action.
 var crypto = require('crypto');
 var L = require('./_lib.js');
+var V2 = null;
+try { V2 = require('./_v2.js'); } catch (e) { V2 = null; } // TOTP/Razorpay helpers (Part B)
 
 function pwOk(given, expected) {
   if (!given || !expected) return false;
@@ -23,7 +25,7 @@ function verifyPassword(pw, stored) {
 }
 var PERMS = {
   owner: ['*'],
-  operations: ['dashboard', 'registrations', 'batches', 'attendance', 'communication', 'catalogue_read', 'library', 'reports', 'export', 'certificates'],
+  operations: ['dashboard', 'registrations', 'batches', 'attendance', 'communication', 'catalogue_read', 'library', 'reports', 'export', 'certificates', 'payments'],
   instructor: ['dashboard', 'attendance', 'roster'],
   editor: ['dashboard', 'catalogue', 'library', 'website'],
   analyst: ['dashboard', 'reports']
@@ -32,17 +34,209 @@ function allowed(role, perm) {
   var list = PERMS[role] || [];
   return list.indexOf('*') >= 0 || list.indexOf(perm) >= 0;
 }
+
+/* ---------- v2 pure helpers (unit-tested, exported below) ---------- */
+function isTestRegistration(r) {
+  return !!(r && (r.test === true || r.source === 'backend-test' ||
+    String(r.email || '').toLowerCase() === 'test@example.com'));
+}
+function visibleRegistrations(regs, showTest) {
+  return (regs || []).filter(function (r) {
+    return !r.archived && (showTest || !isTestRegistration(r));
+  });
+}
+function dashboardCounts(regs, sessions, showTest) {
+  var visible = visibleRegistrations(regs, showTest);
+  var testCount = (regs || []).filter(function (r) { return !r.archived && isTestRegistration(r); }).length;
+  function n(status) { return visible.filter(function (r) { return r.status === status; }).length; }
+  return { total: visible.length, requested: n('requested'), waitlisted: n('waitlisted'),
+    confirmed: n('confirmed'),
+    published_sessions: (sessions || []).filter(function (x) {
+      return x.state === 'published' && new Date(x.starts_at) > new Date(); }).length,
+    test_entries: testCount, test_hidden: showTest ? 0 : testCount, show_test: !!showTest };
+}
+// Work queue: waitlisted+requested (oldest first), invitations expiring
+// within 48h, published batches missing join link/host, failed/bounced
+// email. Test rows excluded unless showTest. Rows:
+// {type,item,label,since,owner,registration_id,batch_id,...}
+function buildWorkQueue(input) {
+  input = input || {};
+  var now = input.now ? new Date(input.now).getTime() : Date.now();
+  var showTest = !!input.showTest;
+  var regs = input.registrations || [];
+  var regById = {};
+  regs.forEach(function (r) { regById[r.id] = r; });
+  var queue = [];
+  function push(type, item, since, owner, registrationId, batchId, extra) {
+    queue.push(Object.assign({ type: type, item: item, label: item, since: since || null,
+      owner: owner || null, registration_id: registrationId || null,
+      batch_id: batchId || null }, extra || {}));
+  }
+  visibleRegistrations(regs, showTest)
+    .filter(function (r) { return r.status === 'requested' || r.status === 'waitlisted'; })
+    .sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); })
+    .forEach(function (r) {
+      push(r.status === 'waitlisted' ? 'waitlisted' : 'unanswered_request',
+        r.full_name + ' — ' + (r.offering_id || r.workshop) + ' (' + r.status + ')',
+        r.created_at, r.owner || null, r.id, r.batch_id || null,
+        { id: r.id, reference: r.reference || null, status: r.status, test: isTestRegistration(r) });
+    });
+  (input.invitations || []).forEach(function (inv) {
+    if (inv.responded_at || !inv.expires_at) return;
+    var ms = new Date(inv.expires_at).getTime() - now;
+    if (isNaN(ms) || ms <= 0 || ms > 48 * 3600000) return;
+    var reg = regById[inv.registration_id];
+    if (!showTest && reg && isTestRegistration(reg)) return;
+    push('invitation_expiring',
+      'Invitation expiring ' + inv.expires_at + (reg ? ' — ' + reg.full_name : ''),
+      inv.created_at || inv.expires_at, inv.sent_by || null,
+      inv.registration_id || null, inv.batch_id || null,
+      { id: inv.id, invitation_id: inv.id, expires_at: inv.expires_at });
+  });
+  (input.batches || []).forEach(function (b) {
+    if (b.state !== 'published') return;
+    if (!b.join_url) push('batch_no_join_link', b.name + ' has no private join link',
+      b.created_at, null, null, b.id, { id: b.id });
+    if (!(b.instructor_id || b.host || b.host_name || b.instructor)) {
+      push('batch_no_host', b.name + ' has no host/instructor assigned',
+        b.created_at, null, null, b.id, { id: b.id });
+    }
+  });
+  (input.outbox || []).forEach(function (m) {
+    if (m.status !== 'failed' && m.status !== 'bounced') return;
+    if (!showTest && String(m.to_email || '').toLowerCase() === 'test@example.com') return;
+    push('email_' + m.status, (m.template_key || 'email') + ' → ' + m.to_email,
+      m.created_at, null, m.registration_id || null, null,
+      { id: m.id, detail: m.last_error || null });
+  });
+  queue.sort(function (a, b) {
+    var ta = a.since ? new Date(a.since).getTime() : Infinity;
+    var tb = b.since ? new Date(b.since).getTime() : Infinity;
+    return ta - tb; // stable: same-age rows keep group order (regs first)
+  });
+  return queue.slice(0, input.limit || 100);
+}
+// Waitlist conversion: of everyone who ever waitlisted, how many moved to
+// requested/confirmed (from status events). Zero denominator -> pct null,
+// label 'No data' (never a fake 0%).
+function waitlistConversion(regs, events) {
+  regs = regs || []; events = events || [];
+  var known = {};
+  regs.forEach(function (r) { known[r.id] = 1; });
+  var ever = {}, converted = {};
+  regs.forEach(function (r) { if (r.status === 'waitlisted') ever[r.id] = 1; });
+  events.forEach(function (e) {
+    var id = e.registration_id;
+    if (!id || (regs.length && !known[id])) return;
+    if (e.to_status === 'waitlisted' || e.from_status === 'waitlisted') ever[id] = 1;
+    if (e.from_status === 'waitlisted' &&
+        (e.to_status === 'requested' || e.to_status === 'confirmed')) converted[id] = 1;
+  });
+  Object.keys(converted).forEach(function (id) { ever[id] = 1; });
+  var denom = Object.keys(ever).length;
+  var num = Object.keys(converted).length;
+  var pct = denom === 0 ? null : Math.round((num / denom) * 1000) / 10;
+  return { converted: num, ever_waitlisted: denom, denominator: denom, pct: pct,
+    label: denom === 0 ? 'No data' : pct + '%',
+    definition: 'Registrations that moved waitlisted -> requested/confirmed, divided by all registrations that ever waitlisted.' };
+}
+function normalizeSamplePages(input) {
+  if (!Array.isArray(input)) return null;
+  return input.slice(0, 100).map(function (p, i) {
+    if (typeof p === 'string') return { page: i + 1, title: null, body: p.slice(0, 20000), image_url: null };
+    p = p || {};
+    return { page: parseInt(p.page, 10) || i + 1,
+      title: L.clean(p.title, 200) || null,
+      body: L.clean(p.body || p.text || p.content, 20000) || null,
+      image_url: L.clean(p.image_url || p.image, 500) || null };
+  }).filter(function (p) { return p.body || p.image_url || p.title; });
+}
+function razorpayConfigured() {
+  return V2 && V2.razorpayConfigured ? V2.razorpayConfigured()
+    : !!(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+}
+
+/* ---------- MFA state (staff row columns, or owner settings row) ---------- */
+function normalizeMfaState(raw) {
+  if (!raw) return null;
+  var v = raw;
+  if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { return null; } }
+  return { secret_encrypted: v.totp_secret_enc || v.totp_secret_encrypted || v.totp_secret || v.mfa_secret_encrypted || null,
+    enabled: !!(v.totp_enabled || v.mfa_enabled),
+    recovery_hashes: v.totp_recovery_hashes || v.recovery_code_hashes || v.mfa_recovery_hashes || [] };
+}
+async function ownerMfaState() {
+  // Owner MFA lives on an 'owner' row in workshop_staff_roles (role check
+  // allows 'owner'; password_hash stays null — owner auth is env-based and
+  // never reads this row for passwords). Settings table is a fallback.
+  var r = await rows('workshop_staff_roles?email=eq.owner&select=*&limit=1');
+  if (r && r.length && (r[0].totp_secret_enc || r[0].totp_enabled)) return normalizeMfaState(r[0]);
+  var st = await rows('workshop_settings?key=eq.owner_mfa&select=*&limit=1');
+  if (!st || !st.length) return r && r.length ? normalizeMfaState(r[0]) : null;
+  return normalizeMfaState(st[0].value !== undefined ? st[0].value : st[0]);
+}
+async function currentMfaState(auth) {
+  if (auth.staff) return normalizeMfaState(auth.staff);
+  return ownerMfaState();
+}
+async function saveMfaState(auth, state) {
+  if (auth.staff) {
+    var where = auth.staff.id ? 'id=eq.' + L.enc(auth.staff.id)
+      : 'email=eq.' + L.enc(auth.actor);
+    var attempts = [
+      { totp_secret_enc: state.secret_encrypted, totp_enabled: state.enabled,
+        recovery_code_hashes: state.recovery_hashes,
+        mfa_enrolled_at: new Date().toISOString() },
+      { totp_secret_encrypted: state.secret_encrypted, totp_enabled: state.enabled,
+        totp_recovery_hashes: state.recovery_hashes }];
+    for (var i = 0; i < attempts.length; i++) {
+      var r = await L.sb('workshop_staff_roles?' + where, { method: 'PATCH',
+        headers: { 'Prefer': 'return=representation' }, body: attempts[i] });
+      if (r.ok && Array.isArray(r.data) && r.data.length) return true;
+    }
+    return false;
+  }
+  var ownerRow = await L.sb('workshop_staff_roles?on_conflict=email', { method: 'POST',
+    headers: { 'Prefer': 'resolution=merge-duplicates,return=representation' },
+    body: { email: 'owner', role: 'owner', active: true,
+      totp_secret_enc: state.secret_encrypted, totp_enabled: state.enabled,
+      recovery_code_hashes: state.recovery_hashes,
+      mfa_enrolled_at: new Date().toISOString() } });
+  if (ownerRow.ok) return true;
+  var value = { totp_secret_enc: state.secret_encrypted,
+    totp_enabled: state.enabled, recovery_code_hashes: state.recovery_hashes };
+  var up = await L.sb('workshop_settings?on_conflict=key', { method: 'POST',
+    headers: { 'Prefer': 'resolution=merge-duplicates,return=representation' },
+    body: { key: 'owner_mfa', value: value } });
+  if (up.ok) return true;
+  var up2 = await L.sb('workshop_settings?on_conflict=key', { method: 'POST',
+    headers: { 'Prefer': 'resolution=merge-duplicates,return=representation' },
+    body: { key: 'owner_mfa', value: JSON.stringify(value) } });
+  return up2.ok;
+}
+// Returns {ok} / {ok,recovery_index} / {error}. Recovery codes single-use.
+function verifyMfaCode(state, code) {
+  if (!V2 || !V2.verifyTotp) return { error: 'mfa_helper_unavailable' };
+  if (!state || !state.secret_encrypted) return { error: 'mfa_not_enrolled' };
+  var secret = V2.decryptTotpSecret ? V2.decryptTotpSecret(state.secret_encrypted) : null;
+  if (!secret) return { error: 'mfa_secret_unreadable' };
+  if (V2.verifyTotp(secret, code)) return { ok: true };
+  var idx = V2.matchRecoveryCode ? V2.matchRecoveryCode(code, state.recovery_hashes || []) : -1;
+  if (idx >= 0) return { ok: true, recovery_index: idx };
+  return { ok: false };
+}
+
 async function authenticate(body) {
   var email = L.clean(body.email, 254).toLowerCase();
   var password = L.clean(body.password, 200);
   if (!password) return null;
   if (!email || email === 'owner') {
     return process.env.ADMIN_PASSWORD && pwOk(password, process.env.ADMIN_PASSWORD)
-      ? { actor: 'owner', role: 'owner' } : null;
+      ? { actor: 'owner', role: 'owner', staff: null } : null;
   }
   var r = await L.sb('workshop_staff_roles?email=eq.' + L.enc(email) + '&active=eq.true&select=*&limit=1');
   if (r.ok && Array.isArray(r.data) && r.data.length && verifyPassword(password, r.data[0].password_hash)) {
-    return { actor: email, role: r.data[0].role };
+    return { actor: email, role: r.data[0].role, staff: r.data[0] };
   }
   return null;
 }
@@ -54,7 +248,7 @@ async function rows(path) {
   return r.ok && Array.isArray(r.data) ? r.data : null;
 }
 
-module.exports = async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') { fail(res, 405, 'Method not allowed'); return; }
   if (!process.env.ADMIN_PASSWORD) { fail(res, 500, 'Admin password is not set in Vercel yet (ADMIN_PASSWORD).'); return; }
   if (!L.sbConfig()) { fail(res, 500, 'Supabase is not connected yet.'); return; }
@@ -71,36 +265,51 @@ module.exports = async function handler(req, res) {
     fail(res, 403, 'Your role (' + role + ') cannot do this.'); return false;
   }
   try {
-    if (action === 'login') { res.status(200).json({ ok: true, role: role, actor: actor }); return; }
+    if (action === 'login') {
+      var mfaState = await currentMfaState(auth).catch(function () { return null; });
+      if (mfaState && mfaState.enabled) {
+        if (!V2 || !mfaState.secret_encrypted) {
+          fail(res, 500, 'Two-factor authentication is enabled but cannot be verified on the server (missing MFA helper/secret). Contact the owner; login is blocked, not bypassed.', 'mfa_unavailable'); return;
+        }
+        var totpCode = L.clean(body.totp || body.code, 20);
+        if (!totpCode) {
+          res.status(401).json({ ok: false, needs_totp: true, message: 'Enter your authenticator code.' }); return;
+        }
+        var verdict = verifyMfaCode(mfaState, totpCode);
+        if (verdict.error) {
+          fail(res, 500, 'Two-factor authentication cannot be verified on the server (' + verdict.error + '). Login is blocked, not bypassed.', 'mfa_unavailable'); return;
+        }
+        if (!verdict.ok) {
+          res.status(401).json({ ok: false, needs_totp: true, message: 'Invalid authenticator code.' }); return;
+        }
+        if (verdict.recovery_index !== undefined) {
+          mfaState.recovery_hashes.splice(verdict.recovery_index, 1); // single use
+          if (!(await saveMfaState(auth, mfaState))) {
+            fail(res, 502, 'Recovery code could not be marked used, so login was not completed. Retry.'); return;
+          }
+          await L.audit(actor, 'mfa_recovery_code_used', 'staff', actor, null);
+        }
+      }
+      res.status(200).json({ ok: true, role: role, actor: actor,
+        mfa_enabled: !!(mfaState && mfaState.enabled) }); return;
+    }
     if (action === 'dashboard' || action === 'list') {
       if (!need('dashboard')) return;
+      var showTest = body.show_test === true || body.include_test === true;
       var regs = await rows('workshop_registrations?select=*&order=created_at.desc&limit=1000') || [];
       var sessions = await rows('workshop_sessions?select=*&order=starts_at.asc&limit=500') || [];
       var batches = await rows('workshop_batches?select=*&order=created_at.desc&limit=200') || [];
-      var outbox = await rows('workshop_outbox?select=id,status,template_key,to_email,created_at,last_error&order=created_at.desc&limit=200') || [];
-      var operational = regs.filter(function (r) { return !r.test && !r.archived; });
-      var queue = [];
-      operational.filter(function (r) { return r.status === 'requested'; })
-        .sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); })
-        .slice(0, 10).forEach(function (r) {
-          queue.push({ type: 'unanswered_request', label: r.full_name + ' — ' + (r.offering_id || r.workshop), reference: r.reference, id: r.id, since: r.created_at, owner: r.owner || null });
-        });
-      outbox.filter(function (m) { return ['failed', 'bounced', 'no_sender'].indexOf(m.status) >= 0; })
-        .slice(0, 10).forEach(function (m) {
-          queue.push({ type: 'email_' + m.status, label: m.template_key + ' → ' + m.to_email, id: m.id, since: m.created_at, detail: m.last_error });
-        });
-      batches.filter(function (b) { return b.state === 'published' && !b.join_url; }).forEach(function (b) {
-        queue.push({ type: 'batch_no_join_link', label: b.name + ' has no private join link', id: b.id, since: b.created_at });
-      });
+      var outbox = await rows('workshop_outbox?select=id,status,template_key,to_email,created_at,last_error,registration_id&order=created_at.desc&limit=200') || [];
+      var invitations = await rows('workshop_invitations?select=*&order=expires_at.asc&limit=500') || [];
+      var counts = dashboardCounts(regs, sessions, showTest);
+      var queue = buildWorkQueue({ registrations: regs, invitations: invitations,
+        batches: batches, outbox: outbox, showTest: showTest });
       res.status(200).json({ ok: true, role: role, actor: actor,
-        registrations: action === 'list' ? regs : undefined, sessions: sessions, batches: batches,
-        counts: { total: operational.length,
-          requested: operational.filter(function (r) { return r.status === 'requested'; }).length,
-          waitlisted: operational.filter(function (r) { return r.status === 'waitlisted'; }).length,
-          confirmed: operational.filter(function (r) { return r.status === 'confirmed'; }).length,
-          published_sessions: sessions.filter(function (s) { return s.state === 'published' && new Date(s.starts_at) > new Date(); }).length,
-          test_entries: regs.filter(function (r) { return r.test; }).length },
-        work_queue: queue, email_provider: L.emailProvider(), email_configured: L.senderConfigured() });
+        registrations: action === 'list' ? visibleRegistrations(regs, showTest) : undefined,
+        sessions: sessions, batches: batches, counts: counts,
+        show_test: showTest, test_hidden: counts.test_hidden,
+        work_queue: queue, queue_total: queue.length,
+        email_provider: L.emailProvider(), email_configured: L.senderConfigured() });
       return;
     }
     if (action === 'system_status') {
@@ -114,7 +323,11 @@ module.exports = async function handler(req, res) {
       res.status(200).json({ ok: true, tables: checks,
         env: { ADMIN_PASSWORD: !!process.env.ADMIN_PASSWORD, SUPABASE: !!L.sbConfig(),
           email_provider: L.emailProvider(), EMAIL_FROM: !!process.env.EMAIL_FROM,
-          webhook_secret: !!process.env.RESEND_WEBHOOK_SECRET } }); return;
+          webhook_secret: !!process.env.RESEND_WEBHOOK_SECRET,
+          RAZORPAY_KEY_ID: !!process.env.RAZORPAY_KEY_ID,
+          RAZORPAY_KEY_SECRET: !!process.env.RAZORPAY_KEY_SECRET,
+          RAZORPAY_WEBHOOK_SECRET: !!process.env.RAZORPAY_WEBHOOK_SECRET,
+          MFA_ENCRYPTION_KEY: !!process.env.MFA_ENCRYPTION_KEY, CRON_SECRET: !!process.env.CRON_SECRET } }); return;
     }
     if (action === 'registrations_list') {
       if (!need('registrations')) return;
@@ -580,15 +793,244 @@ module.exports = async function handler(req, res) {
       await L.audit(actor, 'certificate_issue', 'certificate', cert.data[0].id, { number: certNumber, email: cmail.send || 'queued' });
       res.status(200).json({ ok: true, certificate: cert.data[0], verify_url: verifyUrl, email: cmail.send || 'queued' }); return;
     }
+    if (action === 'payments_list' || action === 'payment_refund') {
+      if (!need('payments')) return;
+      if (action === 'payments_list') {
+        var orders = await rows('workshop_orders?select=*&order=created_at.desc&limit=500');
+        var list = orders || [];
+        if (list.length) {
+          var regIds = list.map(function (o) { return o.registration_id; }).filter(Boolean);
+          if (regIds.length) {
+            var payRegs = await rows('workshop_registrations?id=in.(' +
+              regIds.map(L.enc).join(',') + ')&select=id,full_name,email,offering_id,workshop,reference') || [];
+            var byReg = {}; payRegs.forEach(function (r) { byReg[r.id] = r; });
+            list = list.map(function (o) {
+              var r = byReg[o.registration_id] || {};
+              return Object.assign({}, o, { full_name: r.full_name || null, email: r.email || null,
+                offering_id: r.offering_id || r.workshop || null, reference: r.reference || o.receipt || null });
+            });
+          }
+        }
+        var paidMinor = 0, refundedMinor = 0;
+        list.forEach(function (o) {
+          var amt = o.amount_minor !== undefined && o.amount_minor !== null ? o.amount_minor : (o.amount || 0);
+          if (['paid', 'captured', 'success'].indexOf(o.status) >= 0) paidMinor += amt || 0;
+          if (['refunded', 'partially_refunded'].indexOf(o.status) >= 0) refundedMinor += o.refund_amount_minor || amt || 0;
+        });
+        res.status(200).json({ ok: true, orders: list, payments: list,
+          gateway_configured: razorpayConfigured(), gateway: 'razorpay',
+          orders_available: orders !== null,
+          message: orders === null ? 'workshop_orders table is not available yet (backend-v2 schema not run). No payments to show.'
+            : (!razorpayConfigured() ? 'Razorpay keys are not configured in Vercel (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET).' : null),
+          summary: { count: list.length, paid_minor: paidMinor, refunded_minor: refundedMinor } }); return;
+      }
+      // payment_refund
+      if (!razorpayConfigured()) {
+        fail(res, 503, 'Razorpay is not configured (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET missing), so no refund was attempted.', 'gateway_not_configured'); return;
+      }
+      var paymentId = L.clean(body.payment_id || body.razorpay_payment_id, 80);
+      var orderId = L.clean(body.order_id || body.id, 80);
+      if (!paymentId && orderId) {
+        var ord = await rows('workshop_orders?id=eq.' + L.enc(orderId) + '&select=*&limit=1');
+        if (ord && ord.length) paymentId = ord[0].payment_id || ord[0].razorpay_payment_id || '';
+      }
+      if (!paymentId) { fail(res, 400, 'A Razorpay payment_id (or an order with one) is required to refund.'); return; }
+      var refundAmount = body.amount_minor === undefined || body.amount_minor === null || body.amount_minor === ''
+        ? null : parseInt(body.amount_minor, 10);
+      if (refundAmount !== null && (isNaN(refundAmount) || refundAmount <= 0)) {
+        fail(res, 400, 'Refund amount_minor must be a positive amount in paise, or omitted for a full refund.'); return;
+      }
+      var refundBody = { speed: 'normal', notes: { reason: L.clean(body.reason, 200) || 'Admin refund', actor: actor } };
+      if (refundAmount !== null) refundBody.amount = refundAmount;
+      var rr = await fetch('https://api.razorpay.com/v1/payments/' + encodeURIComponent(paymentId) + '/refund', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json',
+          'Authorization': 'Basic ' + Buffer.from(process.env.RAZORPAY_KEY_ID + ':' + process.env.RAZORPAY_KEY_SECRET).toString('base64') },
+        body: JSON.stringify(refundBody) });
+      var rtext = await rr.text();
+      var rdata = null; try { rdata = JSON.parse(rtext); } catch (e) { rdata = null; }
+      if (!rr.ok) {
+        fail(res, 502, 'Razorpay refund failed (HTTP ' + rr.status + ')' +
+          (rdata && rdata.error && rdata.error.description ? ': ' + rdata.error.description : '') +
+          '. No refund was recorded.', 'refund_failed'); return;
+      }
+      var orderUpdated = false;
+      if (orderId) {
+        var upd = await L.sb('workshop_orders?id=eq.' + L.enc(orderId), { method: 'PATCH',
+          headers: { 'Prefer': 'return=minimal' },
+          body: { status: refundAmount !== null ? 'partially_refunded' : 'refunded',
+            refund_id: rdata && rdata.id,
+            refunded_at: new Date().toISOString() } });
+        orderUpdated = upd.ok;
+      }
+      await L.audit(actor, 'payment_refund', 'payment', paymentId,
+        { refund_id: rdata && rdata.id, amount: rdata && rdata.amount, order_id: orderId || null });
+      res.status(200).json({ ok: true, refund: rdata, refund_id: rdata && rdata.id,
+        status: refundAmount !== null ? 'partially_refunded' : 'refunded', payment_id: paymentId,
+        order_updated: orderUpdated }); return;
+    }
+    if (action === 'mfa_status' || action === 'mfa_enrol' || action === 'mfa_verify') {
+      var state = await currentMfaState(auth).catch(function () { return null; });
+      if (action === 'mfa_status') {
+        res.status(200).json({ ok: true, mfa_enabled: !!(state && state.enabled),
+          mfa_enrolled: !!(state && state.secret_encrypted),
+          recovery_codes_remaining: state ? (state.recovery_hashes || []).length : 0 }); return;
+      }
+      if (!V2 || !V2.generateTotpSecret) {
+        fail(res, 500, 'MFA helper (api/_v2.js) is not available on the server, so two-factor setup cannot run.', 'mfa_unavailable'); return;
+      }
+      if (action === 'mfa_enrol') {
+        if (state && state.enabled) {
+          var current = verifyMfaCode(state, L.clean(body.current_totp || body.totp, 20));
+          if (!current.ok) {
+            fail(res, 400, 'Two-factor is already enabled. Provide a current authenticator code (current_totp) to replace it.', 'mfa_already_enabled'); return;
+          }
+        }
+        var secret = V2.generateTotpSecret();
+        var encrypted = V2.encryptTotpSecret ? V2.encryptTotpSecret(secret) : null;
+        if (!encrypted) {
+          fail(res, 500, 'MFA_ENCRYPTION_KEY is not set in Vercel, so the TOTP secret cannot be stored encrypted. Nothing was saved.', 'mfa_key_missing'); return;
+        }
+        var recoveryCodes = V2.generateRecoveryCodes ? V2.generateRecoveryCodes(10) : [];
+        var pending = { secret_encrypted: encrypted, enabled: false,
+          recovery_hashes: recoveryCodes.map(function (c) { return V2.hashRecoveryCode(c); }) };
+        if (!(await saveMfaState(auth, pending))) {
+          fail(res, 502, 'Could not store the MFA secret (staff MFA columns / workshop_settings not available — backend-v2 schema may not be run). Nothing was enabled.'); return;
+        }
+        await L.audit(actor, 'mfa_enrol', 'staff', actor, null);
+        res.status(200).json({ ok: true, secret: secret,
+          otpauth_url: V2.otpauthUrl(secret, actor, 'Unschool AI'),
+          recovery_codes: recoveryCodes, mfa_enabled: false,
+          message: 'Save the recovery codes now — shown once. Then verify a code with mfa_verify to enable two-factor.' }); return;
+      }
+      // mfa_verify
+      if (!state || !state.secret_encrypted) {
+        fail(res, 400, 'No MFA enrolment is pending. Run mfa_enrol first.', 'mfa_not_enrolled'); return;
+      }
+      var code = L.clean(body.code || body.totp, 20);
+      var decrypted = V2.decryptTotpSecret ? V2.decryptTotpSecret(state.secret_encrypted) : null;
+      if (!decrypted) {
+        fail(res, 500, 'Stored MFA secret cannot be read (MFA_ENCRYPTION_KEY missing/changed). Re-enrol after fixing the key.', 'mfa_unavailable'); return;
+      }
+      if (!code || !V2.verifyTotp(decrypted, code)) {
+        res.status(401).json({ ok: false, needs_totp: true, message: 'Invalid authenticator code. Two-factor is not enabled yet.' }); return;
+      }
+      state.enabled = true;
+      if (!(await saveMfaState(auth, state))) {
+        fail(res, 502, 'Code verified but enabling MFA could not be saved. Retry.'); return;
+      }
+      await L.audit(actor, 'mfa_verify', 'staff', actor, null);
+      res.status(200).json({ ok: true, mfa_enabled: true }); return;
+    }
+    if (action === 'book_samples' || action === 'book_samples_save') {
+      if (!need('library')) return;
+      var bookSlug = L.clean(body.slug || body.book_slug || body.book || body.id, 120);
+      if (!bookSlug) { fail(res, 400, 'Book slug is required.'); return; }
+      if (action === 'book_samples') {
+        var bookRows = await rows('workshop_books?slug=eq.' + L.enc(bookSlug) + '&select=*&limit=1');
+        if (bookRows && bookRows.length && Array.isArray(bookRows[0].sample_pages)) {
+          res.status(200).json({ ok: true, slug: bookSlug, source: 'workshop_books.sample_pages',
+            sample_pages: bookRows[0].sample_pages, pages: bookRows[0].sample_pages,
+            samples: bookRows[0].sample_pages }); return;
+        }
+        var sampleRows = await rows('workshop_book_samples?book_slug=eq.' + L.enc(bookSlug) + '&select=*&order=position.asc');
+        if (sampleRows === null) {
+          sampleRows = await rows('workshop_book_samples?slug=eq.' + L.enc(bookSlug) + '&select=*&order=position.asc');
+        }
+        if (sampleRows) {
+          var mappedPages = sampleRows.map(function (r) {
+            return { page: r.position !== undefined && r.position !== null ? r.position : (r.page_number || r.page), title: r.title || null,
+              body: r.body || r.content || r.text || null, image_url: r.image_url || null }; });
+          res.status(200).json({ ok: true, slug: bookSlug, source: 'workshop_book_samples',
+            sample_pages: mappedPages, pages: mappedPages, samples: mappedPages }); return;
+        }
+        res.status(200).json({ ok: true, slug: bookSlug, source: 'none', sample_pages: [], pages: [], samples: [],
+          message: bookRows && bookRows.length ? 'No sample pages saved for this book yet.'
+            : 'Book not found, or sample storage is not available yet (backend-v2 schema).' }); return;
+      }
+      var pages = normalizeSamplePages(body.sample_pages || body.pages);
+      if (!pages) { fail(res, 400, 'sample_pages must be an array of pages.'); return; }
+      var patchBook = await L.sb('workshop_books?slug=eq.' + L.enc(bookSlug), { method: 'PATCH',
+        headers: { 'Prefer': 'return=representation' }, body: { sample_pages: pages } });
+      if (patchBook.ok && Array.isArray(patchBook.data) && patchBook.data.length) {
+        await L.audit(actor, 'book_samples_save', 'book', bookSlug, { pages: pages.length });
+        res.status(200).json({ ok: true, slug: bookSlug, source: 'workshop_books.sample_pages',
+          sample_pages: pages }); return;
+      }
+      // Dedicated samples table (backend-plan schema: book_slug, position,
+      // title, body, published). Replace the book's sample set.
+      await L.sb('workshop_book_samples?book_slug=eq.' + L.enc(bookSlug),
+        { method: 'DELETE', headers: { 'Prefer': 'return=minimal' } });
+      var savedSamples = 0;
+      for (var spi = 0; spi < pages.length; spi++) {
+        var sr2 = await L.sb('workshop_book_samples', { method: 'POST',
+          headers: { 'Prefer': 'return=minimal' },
+          body: { book_slug: bookSlug, position: pages[spi].page, title: pages[spi].title,
+            body: pages[spi].body, published: body.published !== false } });
+        if (sr2.ok) savedSamples++;
+      }
+      if (pages.length && savedSamples === pages.length) {
+        await L.audit(actor, 'book_samples_save', 'book', bookSlug, { pages: pages.length });
+        res.status(200).json({ ok: true, slug: bookSlug, source: 'workshop_book_samples',
+          sample_pages: pages }); return;
+      }
+      fail(res, 502, 'Could not save sample pages: workshop_books.sample_pages and workshop_book_samples are unavailable (backend-v2 schema may not be run, or the book slug does not exist).'); return;
+    }
+    if (action === 'upload_signed_url') {
+      if (!need('library')) return;
+      var rawName = L.clean(body.filename || body.name || body.path, 200).split('/').pop();
+      var safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, '-').replace(/^\.+/, '');
+      var ext = (safeName.split('.').pop() || '').toLowerCase();
+      var allowedExt = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'svg', 'mp4', 'mp3', 'zip',
+        'docx', 'xlsx', 'pptx', 'txt', 'md', 'epub'];
+      if (!safeName || allowedExt.indexOf(ext) < 0) {
+        fail(res, 400, 'Provide a filename with an allowed extension (' + allowedExt.join(', ') + ').'); return;
+      }
+      var folder = L.clean(body.folder, 60).replace(/[^a-zA-Z0-9/_-]/g, '')
+        .replace(/\.\./g, '').replace(/^\/+|\/+$/g, '') || 'uploads';
+      var objectPath = folder + '/' + Date.now().toString(36) + '-' +
+        crypto.randomBytes(3).toString('hex') + '-' + safeName;
+      var storageBase = String(process.env.SUPABASE_URL || '').replace(/\/$/, '') + '/storage/v1';
+      var sbKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+      var storageHeaders = { 'apikey': sbKey, 'Content-Type': 'application/json' };
+      if (sbKey && sbKey.indexOf('sb_') !== 0) storageHeaders['Authorization'] = 'Bearer ' + sbKey;
+      var signRes = await fetch(storageBase + '/object/upload/sign/workshop-files/' +
+        objectPath.split('/').map(encodeURIComponent).join('/'),
+        { method: 'POST', headers: storageHeaders, body: JSON.stringify({}) });
+      var signText = await signRes.text();
+      var signData = null; try { signData = JSON.parse(signText); } catch (e) { signData = null; }
+      if (!signRes.ok || !signData || !signData.url) {
+        if (signRes.status === 404 || /bucket not found/i.test(signText)) {
+          fail(res, 503, 'Storage bucket "workshop-files" does not exist yet. Create it (private) in Supabase Storage, then retry. No upload URL was issued.', 'bucket_missing'); return;
+        }
+        fail(res, 502, 'Supabase Storage could not create a signed upload URL (HTTP ' + signRes.status + ').', 'storage_error'); return;
+      }
+      var signedUrl = signData.url.indexOf('http') === 0 ? signData.url : storageBase + signData.url;
+      await L.audit(actor, 'upload_signed_url', 'storage', objectPath, null);
+      res.status(200).json({ ok: true, bucket: 'workshop-files', path: objectPath,
+        signed_url: signedUrl, upload_url: signedUrl, method: 'PUT',
+        content_type: L.clean(body.content_type, 100) || null }); return;
+    }
     if (action === 'reports') {
       if (!need('reports')) return;
+      var showTestR = body.show_test === true || body.include_test === true;
+      var allRegs = await rows('workshop_registrations?select=*&limit=2000') || [];
+      var reportRegs = allRegs.filter(function (r) { return showTestR || !isTestRegistration(r); });
+      var events = await rows('workshop_status_events?select=registration_id,from_status,to_status&limit=5000') || [];
+      var conversion = waitlistConversion(reportRegs, events);
+      var reportMetrics = L.metrics(reportRegs,
+        await rows('workshop_batches?select=*&limit=500') || [],
+        await rows('workshop_sessions?select=*&limit=1000') || [],
+        await rows('workshop_outbox?select=status&limit=2000') || [],
+        await rows('workshop_attendance?select=mark&limit=2000') || []);
+      reportMetrics.waitlist_conversion_pct = conversion.pct;
+      reportMetrics.waitlist_conversion_label = conversion.label;
+      reportMetrics.waitlist_converted = conversion.converted;
+      reportMetrics.waitlist_ever = conversion.ever_waitlisted;
       res.status(200).json({ ok: true, timezone: 'Asia/Kolkata', generated_at: new Date().toISOString(),
-        metrics: L.metrics(
-          await rows('workshop_registrations?test=eq.false&select=*&limit=2000') || [],
-          await rows('workshop_batches?select=*&limit=500') || [],
-          await rows('workshop_sessions?select=*&limit=1000') || [],
-          await rows('workshop_outbox?select=status&limit=2000') || [],
-          await rows('workshop_attendance?select=mark&limit=2000') || []) }); return;
+        show_test: showTestR,
+        test_hidden: showTestR ? 0 : allRegs.filter(function (r) { return !r.archived && isTestRegistration(r); }).length,
+        waitlist_conversion: conversion, metrics: reportMetrics }); return;
     }
     if (action === 'audit_list') {
       if (role !== 'owner') { fail(res, 403, 'Audit log is owner-only.'); return; }
@@ -597,7 +1039,12 @@ module.exports = async function handler(req, res) {
     if (action === 'staff_list' || action === 'staff_save' || action === 'staff_revoke') {
       if (role !== 'owner') { fail(res, 403, 'Staff management is owner-only.'); return; }
       if (action === 'staff_list') {
-        res.status(200).json({ ok: true, staff: await rows('workshop_staff_roles?select=id,email,role,active,created_at&order=created_at.asc') || [] }); return;
+        var staffRows = await rows('workshop_staff_roles?select=id,email,role,active,created_at,totp_enabled&order=created_at.asc');
+        if (staffRows === null) {
+          staffRows = await rows('workshop_staff_roles?select=id,email,role,active,created_at&order=created_at.asc') || [];
+        }
+        res.status(200).json({ ok: true, staff: staffRows.map(function (x) {
+          return Object.assign({}, x, { mfa_enabled: !!x.totp_enabled }); }) }); return;
       }
       if (action === 'staff_revoke') {
         var rk = await L.sb('workshop_staff_roles?id=eq.' + L.enc(L.clean(body.id, 80)), { method: 'PATCH',
@@ -624,3 +1071,7 @@ module.exports = async function handler(req, res) {
     fail(res, 502, 'Admin request failed. Please retry.');
   }
 };
+module.exports = handler;
+module.exports.helpers = { isTestRegistration, visibleRegistrations,
+  dashboardCounts, buildWorkQueue, waitlistConversion, normalizeSamplePages,
+  normalizeMfaState, verifyMfaCode, razorpayConfigured, hashPassword, verifyPassword };

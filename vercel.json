@@ -43,6 +43,24 @@
     {
       "source": "/workshop/api/webhooks/email",
       "destination": "/api/webhook-email"
+    },
+    {
+      "source": "/workshop/api/payments",
+      "destination": "/api/payments"
+    },
+    {
+      "source": "/workshop/api/portal",
+      "destination": "/api/portal"
+    },
+    {
+      "source": "/workshop/api/cron-reminders",
+      "destination": "/api/cron-reminders"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron-reminders",
+      "schedule": "0 * * * *"
     }
   ]
 }

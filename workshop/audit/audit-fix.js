@@ -104,4 +104,66 @@ if(/\/workshop\/enroll\/?$/.test(location.pathname)){
   return true};
  if(!setup()){const iv=setInterval(()=>{if(setup())clearInterval(iv)},300);setTimeout(()=>clearInterval(iv),8000)}
 }
+
+/* Public catalogue loader (backend v2): refresh availability/fee badges
+   from /workshop/api/catalogue. Static content is the fallback — on any
+   failure nothing is blanked, hidden or removed. */
+(function(){
+ if(typeof fetch!=='function')return;
+ const feeText=o=>{
+  if(!o)return '';
+  if(o.fee_state==='free'||o.fee_minor===0||o.fee===0)return 'Free';
+  const minor=(o.fee_minor!==null&&o.fee_minor!==undefined)?o.fee_minor
+    :(o.fee!==null&&o.fee!==undefined?Math.round(o.fee*100):null);
+  if(minor===null||minor===undefined||o.fee_state==='announced_later')return '';
+  return '₹'+(minor/100).toLocaleString('en-IN')};
+ const availText=o=>{
+  if(!o)return '';
+  const mode=String(o.enrolment_mode||o.availability||o.state||'').toLowerCase();
+  if(mode==='waitlist'||mode==='waitlisted')return 'Waitlist open';
+  if(mode==='open'||mode==='enrolling'||mode==='published')return 'Enrolling';
+  if(mode==='closed')return 'Closed';
+  if(mode==='full')return 'Full';
+  if(mode==='coming_soon')return 'Coming soon';
+  return ''};
+ const setText=(el,text)=>{if(el&&text)el.textContent=text};
+ fetch('/workshop/api/catalogue',{headers:{'Accept':'application/json'}})
+ .then(r=>r.ok?r.json():null)
+ .then(j=>{
+  const items=j&&Array.isArray(j.offerings)?j.offerings:null;
+  if(!items||!items.length)return; /* static fallback stays */
+  window.__LIVE_CATALOGUE__=items;
+  const byId={},bySlug={};
+  items.forEach(o=>{if(o.id)byId[o.id]=o;if(o.slug)bySlug[o.slug]=o});
+  /* Keep the embedded catalogue (enroll summary/select) fee-fresh. */
+  CAT.forEach(c=>{const live=byId[c.id];if(!live)return;
+   if(live.fee_minor!==null&&live.fee_minor!==undefined)c.fee=live.fee_minor/100;
+   else if(live.fee!==null&&live.fee!==undefined)c.fee=live.fee;
+   if(live.enrolment_mode)c.enrolment_mode=live.enrolment_mode});
+  /* Any element explicitly tagged for an offering. */
+  $$('[data-offering-id],[data-offering]').forEach(el=>{
+   const o=byId[el.dataset.offeringId||el.dataset.offering];if(!o)return;
+   setText($('[data-fee],[data-live-fee],.fee-badge,.price-badge',el),feeText(o));
+   setText($('[data-availability],[data-live-availability],.availability-badge',el),availText(o));
+   if(el.matches('[data-fee],[data-live-fee]'))setText(el,feeText(o));
+   if(el.matches('[data-availability],[data-live-availability]'))setText(el,availText(o))});
+  /* Course tiles: match by detail-link slug, update badges if present. */
+  $$('.courseTile').forEach(t=>{
+   const a=$('a[href*="/courses/"]',t);if(!a)return;
+   const slug=a.getAttribute('href').split('/courses/')[1].replace(/\//g,'');
+   const o=bySlug[slug]||CAT.map(c=>c.slug===slug?byId[c.id]:null).find(Boolean);
+   if(!o)return;
+   setText($('[data-fee],[data-live-fee],.fee-badge,.price-badge,.fee,.price',t),feeText(o));
+   setText($('[data-availability],[data-live-availability],.availability-badge,.availability',t),availText(o))});
+  /* Detail / enrol pages: current offering from URL. */
+  const params=new URLSearchParams(location.search);
+  let current=byId[params.get('offering')||'']||null;
+  const detail=location.pathname.match(/\/workshop\/courses\/([^/]+)/);
+  if(!current&&detail)current=bySlug[detail[1]]||null;
+  if(current){
+   $$('[data-fee],[data-live-fee],.fee-badge,.price-badge').forEach(el=>setText(el,feeText(current)));
+   $$('[data-availability],[data-live-availability],.availability-badge').forEach(el=>setText(el,availText(current)))}
+ })
+ .catch(()=>{/* offline / API down: static badges remain, page untouched */});
+})();
 })();

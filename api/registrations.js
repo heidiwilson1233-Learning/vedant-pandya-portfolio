@@ -32,6 +32,8 @@ module.exports = async function handler(req, res) {
   if (sessionId === 'wait') sessionId = null;
   var retryKey = L.clean(body.retry_key, 120) || null;
   var consentVersion = L.clean(body.consent_version, 40) || 'v1';
+  var source = L.clean(body.source, 60) || 'workshop_enroll';
+  var isTest = source === 'backend-test' || email === 'test@example.com';
 
   if (fullName.length < 2 || !L.isEmail(email) || body.consent !== true) {
     res.status(400).json({ ok: false, message: 'Please review your details and try again.' });
@@ -92,10 +94,10 @@ module.exports = async function handler(req, res) {
       country: country || null, time_zone: timeZone,
       session_id: sessionId, batch_id: batchId, learner_id: learnerId,
       consent: true, consent_version: consentVersion,
-      status: derived.status, source: L.clean(body.source, 60) || 'workshop_enroll',
+      status: derived.status, source: source,
       reference: reference, retry_key: retryKey,
       fee_minor: fee.fee_minor, currency: fee.currency, fee_state: fee.fee_state,
-      test: email === 'test@example.com'
+      test: isTest
     };
     var r = await L.sb('workshop_registrations', {
       method: 'POST', headers: { 'Prefer': 'return=representation' }, body: row
@@ -109,14 +111,14 @@ module.exports = async function handler(req, res) {
           full_name: fullName, email: email, workshop: offering.slug,
           level: row.level, country: row.country, time_zone: timeZone,
           session_id: sessionId, consent: true, status: derived.status,
-          source: 'workshop_enroll'
+          source: source
         }
       });
       if (!legacy.ok) {
         res.status(502).json({ ok: false, message: 'Unable to save your registration. Please retry or contact Vedant.' });
         return;
       }
-      res.status(200).json({ ok: true, reference: reference, status: derived.status, legacy: true });
+      res.status(200).json({ ok: true, reference: reference, status: derived.status, legacy: true, test: isTest });
       return;
     }
     var saved = Array.isArray(r.data) && r.data.length ? r.data[0] : row;
@@ -139,7 +141,7 @@ module.exports = async function handler(req, res) {
     });
     res.status(200).json({
       ok: true, reference: reference, status: derived.status,
-      offering: offering.id, email: mail.queued ? (mail.send || 'queued') : 'queue_unavailable'
+      offering: offering.id, test: isTest, email: mail.queued ? (mail.send || 'queued') : 'queue_unavailable'
     });
   } catch (e) {
     res.status(502).json({ ok: false, message: 'Unable to save your registration. Please retry or contact Vedant.' });

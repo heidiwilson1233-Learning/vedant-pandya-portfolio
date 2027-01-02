@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Learner portal | Unschool AI</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" type="image/svg+xml" href="/workshop/favicon.svg"/>
+<style>
+:root{--paper:#f7f7f2;--ink:#161612;--orange:#e54c22;--btn:#c74018;--teal:#165d50;--line:#ddd8c8;--muted:#5c594c}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:DM,system-ui,sans-serif;font-size:14px;line-height:1.55}
+.wrap{max-width:880px;margin:0 auto;padding:32px 18px 56px}
+h1{font-family:Mont,system-ui,sans-serif;font-size:26px;line-height:1.2;margin:6px 0 8px}
+h2{font-family:Mont,system-ui,sans-serif;font-size:17px;margin:26px 0 10px}
+.brand{font-family:Mont,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);font-weight:800;font-size:12px}
+.muted{color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:10px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input{flex:1;min-width:220px;padding:11px 15px;border:1px solid #cfcaba;border-radius:999px;font:inherit;background:#fff}
+button{border:0;border-radius:999px;padding:11px 22px;font:inherit;font-weight:700;cursor:pointer;background:var(--btn);color:#fff}
+button:disabled{opacity:.55;cursor:wait}
+.ghost{background:#fff;color:var(--ink);border:1px solid #cfcaba}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#efece0}
+.pill.confirmed{background:#dcefe8;color:var(--teal)}
+.pill.waitlisted,.pill.requested{background:#fdeadd;color:var(--btn)}
+.pill.cancelled{background:#eee;color:var(--muted)}
+#msg{font-weight:700;margin:12px 0}.err{color:var(--btn)}.ok{color:var(--teal)}
+ul{margin:6px 0;padding-left:18px}a{color:var(--teal);font-weight:700}
+</style></head><body><main class="wrap">
+<div class="brand">Unschool AI</div>
+<h1>Learner portal</h1>
+<p class="muted">Your registrations, session dates, joining links, attendance and certificates — sign in with a one-time email link, no password.</p>
+<p id="msg" role="status"></p>
+
+<section id="signin" class="card" hidden>
+  <div class="row">
+    <input id="email" type="email" placeholder="Email you registered with" autocomplete="email" aria-label="Email"/>
+    <button id="send" type="button">Email me a sign-in link</button>
+  </div>
+  <p class="muted">The link works once and expires in 30 minutes.</p>
+</section>
+
+<section id="dash" hidden>
+  <div class="row" style="justify-content:space-between">
+    <span>Signed in as <b id="who"></b></span>
+    <button id="logout" type="button" class="ghost">Sign out</button>
+  </div>
+  <h2>My registrations</h2><div id="regs"></div>
+  <h2>Certificates</h2><div id="certs"></div>
+  <h2>Book launch lists</h2><div id="subs"></div>
+</section>
+<p class="muted"><a href="/workshop/">Unschool AI home</a> · Learn by doing. Build what matters.</p>
+</main>
+<script>
+var msg=document.getElementById('msg'),signin=document.getElementById('signin'),dash=document.getElementById('dash');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function say(t,cls){msg.textContent=t||'';msg.className=cls||''}
+function api(body){return fetch('/workshop/api/portal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})}
+function when(iso,tz){try{return new Date(iso).toLocaleString('en-IN',{timeZone:tz||'Asia/Kolkata',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return iso}}
+function fee(r){if(r.fee_minor==null)return'Fee announced later';if(r.fee_minor===0)return'Free';
+  return (r.currency||'INR')+' '+(r.fee_minor/100).toLocaleString('en-IN')}
+function render(d){
+  document.getElementById('who').textContent=d.email;
+  var regs=document.getElementById('regs');
+  if(!d.registrations.length){regs.innerHTML='<div class="card">No registrations yet. <a href="/workshop/catalogue/">Browse courses</a>.</div>'}
+  else regs.innerHTML=d.registrations.map(function(r){
+    var h='<div class="card"><b>'+esc(r.offering_id)+'</b>'+(r.level?' · '+esc(r.level):'')+
+      ' <span class="pill '+esc(r.status)+'">'+esc(r.status)+'</span>'+
+      '<div class="muted">Reference '+esc(r.reference||'—')+' · '+esc(fee(r))+'</div>';
+    if(r.batch)h+='<div>'+esc(r.batch.name)+'</div>';
+    if(r.meetings&&r.meetings.length)h+='<ul>'+r.meetings.map(function(m){
+      return '<li>'+esc(m.title||'Session')+' — '+esc(when(m.starts_at,m.time_zone))+
+        (m.join_url?' · <a href="'+esc(m.join_url)+'" target="_blank" rel="noopener">Join</a>':'')+'</li>'}).join('')+'</ul>';
+    else if(r.status==='waitlisted')h+='<div class="muted">On the waitlist — we will email you when a date is published.</div>';
+    if(r.batch&&r.batch.join_url&&!(r.meetings||[]).some(function(m){return m.join_url}))
+      h+='<div><a href="'+esc(r.batch.join_url)+'" target="_blank" rel="noopener">Joining link</a></div>';
+    if(r.attendance&&r.attendance.length)
+      h+='<div class="muted">Attendance: '+r.attendance.map(function(a){return esc(a.mark)}).join(', ')+'</div>';
+    if(r.payments&&r.payments.length)
+      h+='<div class="muted">Payments: '+r.payments.map(function(p){
+        return esc(p.status)+' '+(p.currency||'INR')+' '+(p.amount_minor/100).toLocaleString('en-IN')}).join(' · ')+'</div>';
+    if(r.status!=='confirmed'&&r.fee_minor>0&&r.reference)
+      h+='<div style="margin-top:8px"><a href="/workshop/checkout/?reference='+encodeURIComponent(r.reference)+'">Pay to confirm your seat</a></div>';
+    return h+'</div>'}).join('');
+  var certs=document.getElementById('certs');
+  certs.innerHTML=d.certificates.length?d.certificates.map(function(c){
+    return '<div class="card"><b>'+esc(c.offering_title)+'</b> <span class="pill '+(c.status==='issued'?'confirmed':'cancelled')+'">'+esc(c.status)+'</span>'+
+    '<div class="muted">'+esc(c.certificate_number)+' · issued '+esc(new Date(c.issued_at).toLocaleDateString('en-IN'))+
+    ' · <a href="/workshop/verify/?code='+encodeURIComponent(c.verification_code)+'">Verify / print</a></div></div>'}).join('')
+    :'<div class="card muted">No certificates yet.</div>';
+  var subs=document.getElementById('subs');
+  subs.innerHTML=d.subscriptions.length?'<div class="card"><ul>'+d.subscriptions.map(function(s){
+    return '<li>'+esc(s.book_slug)+(s.withdrawn_at?' (withdrawn)':'')+'</li>'}).join('')+'</ul></div>'
+    :'<div class="card muted">No book launch subscriptions.</div>';
+  signin.hidden=true;dash.hidden=false;say('');
+}
+function loadMe(){
+  var session=sessionStorage.getItem('ua_portal_session');
+  if(!session){signin.hidden=false;return}
+  say('Loading your portal…');
+  api({action:'me',session:session}).then(function(x){
+    if(!x.ok){sessionStorage.removeItem('ua_portal_session');signin.hidden=false;
+      say(x.j.message||'Session expired. Request a new sign-in link.','err');return}
+    render(x.j);
+  }).catch(function(){say('Network error. Please retry.','err');signin.hidden=false});
+}
+document.getElementById('send').onclick=function(){
+  var email=document.getElementById('email').value.trim();if(!email)return;
+  var btn=this;btn.disabled=true;say('Sending…');
+  api({action:'request-link',email:email}).then(function(x){
+    say(x.j.message||'Check your inbox.','ok');btn.disabled=false;
+  }).catch(function(){say('Network error. Please retry.','err');btn.disabled=false});
+};
+document.getElementById('logout').onclick=function(){
+  var session=sessionStorage.getItem('ua_portal_session');
+  sessionStorage.removeItem('ua_portal_session');
+  api({action:'logout',session:session}).catch(function(){});
+  dash.hidden=true;signin.hidden=false;say('Signed out.','ok');
+};
+var token=new URLSearchParams(location.search).get('token');
+if(token){
+  history.replaceState(null,'',location.pathname);
+  say('Signing you in…');
+  api({action:'exchange',token:token}).then(function(x){
+    if(!x.ok){signin.hidden=false;say(x.j.message||'Link invalid or expired.','err');return}
+    sessionStorage.setItem('ua_portal_session',x.j.session);loadMe();
+  }).catch(function(){signin.hidden=false;say('Network error. Please retry.','err')});
+}else loadMe();
+</script></body></html>

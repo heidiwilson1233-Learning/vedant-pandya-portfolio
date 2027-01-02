@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Checkout | Unschool AI</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" type="image/svg+xml" href="/workshop/favicon.svg"/>
+<style>
+:root{--paper:#f7f7f2;--ink:#161612;--orange:#e54c22;--btn:#c74018;--teal:#165d50;--line:#ddd8c8;--muted:#5c594c}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:DM,system-ui,sans-serif;font-size:14px;line-height:1.55}
+.wrap{max-width:640px;margin:0 auto;padding:32px 18px 56px}
+h1{font-family:Mont,system-ui,sans-serif;font-size:26px;line-height:1.2;margin:6px 0 8px}
+.brand{font-family:Mont,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);font-weight:800;font-size:12px}
+.muted{color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input{flex:1;min-width:200px;padding:11px 15px;border:1px solid #cfcaba;border-radius:999px;font:inherit;background:#fff}
+button{border:0;border-radius:999px;padding:12px 26px;font:inherit;font-weight:700;cursor:pointer;background:var(--btn);color:#fff}
+button:disabled{opacity:.55;cursor:wait}
+#msg{font-weight:700;margin:12px 0}.err{color:var(--btn)}.ok{color:var(--teal)}
+.amount{font-family:Mont,system-ui,sans-serif;font-size:22px}
+a{color:var(--teal);font-weight:700}
+</style></head><body><main class="wrap">
+<div class="brand">Unschool AI</div>
+<h1>Pay to confirm your seat</h1>
+<p class="muted">Payment is taken securely by Razorpay. Your seat is confirmed only after our server verifies the payment — you will get a receipt by email.</p>
+<p id="msg" role="status">Loading…</p>
+<section class="card" id="box" hidden>
+  <div class="row">
+    <input id="reference" placeholder="Registration reference (UA-…)" aria-label="Registration reference"/>
+    <button id="pay" type="button">Pay securely</button>
+  </div>
+  <p class="muted" id="detail">The exact amount is set by the server from your registration — it cannot be changed here.</p>
+</section>
+<p class="muted"><a href="/workshop/portal/">Learner portal</a> · <a href="/workshop/">Unschool AI home</a></p>
+</main>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+var msg=document.getElementById('msg'),box=document.getElementById('box'),
+    refInput=document.getElementById('reference'),payBtn=document.getElementById('pay'),
+    detail=document.getElementById('detail');
+function say(t,cls){msg.textContent=t||'';msg.className=cls||''}
+function api(body){return fetch('/workshop/api/payments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})}
+refInput.value=new URLSearchParams(location.search).get('reference')||'';
+fetch('/workshop/api/payments?action=config').then(function(r){return r.json()}).then(function(cfg){
+  if(!cfg.gateway_configured){
+    say('Online payment is not switched on yet (gateway keys pending). Your registration is safe — we will email you when payment opens. No payment has been taken.','err');
+    return;
+  }
+  say('');box.hidden=false;
+}).catch(function(){say('Could not reach the payment service. Please retry.','err')});
+payBtn.onclick=function(){
+  var reference=refInput.value.trim();
+  if(!reference){say('Enter your registration reference first.','err');return}
+  payBtn.disabled=true;say('Creating your order…');
+  api({action:'create-order',reference:reference}).then(function(x){
+    if(!x.ok||!x.j.ok){
+      payBtn.disabled=false;
+      say(x.j.message||'Could not create the order. Please retry.','err');return;
+    }
+    var o=x.j;
+    detail.innerHTML='Amount: <span class="amount">'+(o.currency||'INR')+' '+
+      (o.amount_minor/100).toLocaleString('en-IN')+'</span> · Reference '+reference;
+    say('');
+    var rz=new Razorpay({
+      key:o.key_id,order_id:o.order_id,amount:o.amount_minor,currency:o.currency,
+      name:'Unschool AI',description:'Workshop registration '+reference,
+      prefill:{name:o.name||'',email:o.email||''},
+      theme:{color:'#c74018'},
+      modal:{ondismiss:function(){payBtn.disabled=false;
+        say('Payment window closed — no payment taken. You can retry anytime.','err')}},
+      handler:function(resp){
+        say('Verifying payment with our server…');
+        api({action:'verify',razorpay_order_id:resp.razorpay_order_id,
+             razorpay_payment_id:resp.razorpay_payment_id,
+             razorpay_signature:resp.razorpay_signature}).then(function(v){
+          payBtn.disabled=false;
+          if(v.ok&&v.j.ok&&v.j.paid){
+            say(v.j.seat_confirmed
+              ?'Payment verified — your seat is confirmed. Receipt emailed; see your learner portal.'
+              :'Payment verified and recorded. The batch filled before confirmation — we will contact you to move dates or refund.','ok');
+            box.hidden=true;
+          }else say(v.j.message||'Verification failed. If money was debited, contact Vedant with your reference.','err');
+        }).catch(function(){payBtn.disabled=false;
+          say('Network error during verification. If money was debited, contact Vedant with your reference.','err')});
+      }
+    });
+    rz.on('payment.failed',function(){payBtn.disabled=false;
+      say('Payment failed at the gateway — no seat confirmed. Please retry.','err')});
+    rz.open();
+  }).catch(function(){payBtn.disabled=false;say('Network error. Please retry.','err')});
+};
+</script></body></html>

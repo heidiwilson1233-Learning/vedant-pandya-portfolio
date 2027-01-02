@@ -8,83 +8,167 @@
 <link rel="icon" type="image/svg+xml" href="/workshop/favicon.svg"/>
 <link rel="stylesheet" href="/workshop/_next/static/css/2fb9b051125a532b.css"/>
 <style>
-:root{--paper:#f7f7f2;--ink:#161612;--orange:#e54c22;--btn:#c74018;--teal:#165d50;--line:#e3e1d5;--muted:#5c594e}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:DM,system-ui,sans-serif}
-h1,h2,h3{font-family:Mont,system-ui,sans-serif}
-.layout{display:flex;min-height:100vh}
-aside{width:264px;flex:0 0 264px;box-sizing:border-box;background:#fff;border-right:1.5px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100vh;overflow:auto}
-aside .brand{font-family:Mont,system-ui,sans-serif;font-weight:800;font-size:1.15rem}
-aside .tag{color:var(--muted);font-size:.85rem;margin:4px 0 18px}
-aside h4{margin:18px 8px 6px;font-size:.75rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
-aside button.nav{display:block;width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:break-word;text-align:left;background:none;border:0;padding:10px 12px;border-radius:12px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
-aside button.nav:hover{background:var(--paper)}aside button.nav.on{background:#fdeee8;color:var(--btn)}
-main{flex:1;padding:26px clamp(16px,3vw,40px) 70px;min-width:0}
-.card{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:22px;margin-top:18px}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
-.field{display:flex;flex-direction:column;gap:6px;flex:1 1 190px}
-.field label{font-weight:700;font-size:.88rem}
-.field input,.field select,.field textarea{border:1.5px solid #c9c9bf;border-radius:13px;padding:11px 13px;background:#fff;min-height:46px;font:inherit}
-.btn{border:0;border-radius:999px;padding:11px 20px;font:inherit;font-weight:700;cursor:pointer;background:var(--btn);color:#fff}
+:root{--paper:#f7f7f2;--ink:#161612;--orange:#e54c22;--btn:#c74018;--teal:#165d50;--line:#e3e1d5;--muted:#5c594e;--err:#b3261e}
+*{box-sizing:border-box}
+html{font-size:14px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:DM,system-ui,sans-serif;font-size:14px;line-height:1.45}
+body h1,body h2,body h3{font-family:Mont,system-ui,sans-serif;color:var(--ink);margin:0}
+body h1{font-size:26px!important;line-height:1.2;font-weight:800;letter-spacing:-.01em}
+body h2{font-size:17px!important;line-height:1.3;font-weight:700;margin-bottom:10px}
+body h3{font-size:14.5px!important;font-weight:700;margin:16px 0 8px}
+body p{margin:8px 0}
+a{color:var(--btn)}
+:focus-visible{outline:2.5px solid var(--orange);outline-offset:2px;border-radius:6px}
+/* ---------- layout / sidebar ---------- */
+.layout{display:flex;min-height:100vh;align-items:stretch}
+#sidebar{width:232px;flex:0 0 232px;background:#fff;border-right:1.5px solid var(--line);
+  position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:16px 12px 12px;z-index:30}
+#sidebar .brand{font-family:Mont,system-ui,sans-serif;font-weight:800;font-size:16px;padding:0 8px}
+#sidebar .tag{color:var(--muted);font-size:12px;margin:2px 8px 6px}
+#who{padding:0 8px 10px;border-bottom:1px solid var(--line);word-break:break-word}
+#nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px 0 12px;scrollbar-width:thin}
+#nav h4{display:block;margin:14px 8px 4px;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700}
+#nav h4:first-child{margin-top:6px}
+#nav button.nav{display:flex;align-items:center;width:100%;text-align:left;background:none;border:0;
+  padding:7px 10px;border-radius:9px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;color:var(--ink);line-height:1.35}
+#nav button.nav:hover{background:var(--paper)}
+#nav button.nav.on{background:#fdeee8;color:var(--btn)}
+.logout-wrap{border-top:1px solid var(--line);padding-top:10px}
+.logout-wrap .btn{width:100%}
+#topbar{display:none}
+#scrim{display:none}
+main{flex:1;min-width:0;padding:22px clamp(14px,2.5vw,34px) 60px}
+#view-sub{margin:4px 0 14px;font-size:13px}
+/* ---------- cards / forms ---------- */
+.card{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:14px}
+.card:first-child{margin-top:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.filters{background:var(--paper);border:1px solid var(--line);border-radius:11px;padding:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:4px;flex:1 1 170px;min-width:0}
+.field label{font-weight:700;font-size:12.5px}
+.field input,.field select,.field textarea{border:1.5px solid #c9c9bf;border-radius:9px;padding:8px 10px;
+  background:#fff;min-height:36px;font:inherit;font-size:13.5px;color:var(--ink);width:100%}
+.field textarea{min-height:0}
+.check{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;cursor:pointer;padding-bottom:8px}
+.check input{width:16px;height:16px;accent-color:var(--btn);cursor:pointer}
+.btn{border:0;border-radius:999px;padding:8px 16px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;
+  background:var(--btn);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;min-height:36px}
+.btn:hover{filter:brightness(1.07)}
 .btn.ghost{background:#fff;color:var(--ink);border:1.5px solid #c9c9bf}
-.btn.teal{background:var(--teal)}.btn.small{padding:7px 13px;font-size:.88rem}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.msg{margin-top:14px;font-weight:700}.msg.err{color:#b3261e}.msg.ok{color:var(--teal)}
-.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
-.stat{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px 20px;min-width:138px;cursor:pointer;text-align:left;font:inherit}
-.stat b{display:block;font:700 1.9rem Mont,Arial}.stat span{color:var(--muted);font-size:.88rem;font-weight:700}
-.tableWrap{overflow-x:auto;margin-top:14px}
-table{border-collapse:collapse;width:100%;min-width:760px}
-th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.btn.teal{background:var(--teal)}
+.btn.small{padding:4px 11px;font-size:12.5px;min-height:28px}
+.btn:disabled{opacity:.5;cursor:not-allowed;filter:none}
+.msg{margin-top:12px;font-weight:700;font-size:13.5px}.msg.err{color:var(--err)}.msg.ok{color:var(--teal)}
+.banner{border:1.5px solid #f0c9a8;background:#fff6ea;border-radius:11px;padding:11px 14px;margin-top:14px;font-size:13.5px}
+.banner b{color:var(--btn)}
+/* ---------- stats ---------- */
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-width:118px;flex:1 1 118px;
+  cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+button.stat:hover{border-color:var(--orange)}
+.stat b{display:block;font:700 22px/1.15 Mont,Arial}
+.stat span{color:var(--muted);font-size:12px;font-weight:700}
+/* ---------- tables ---------- */
+.tableWrap{overflow:auto;margin-top:10px;max-height:68vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+.card .tableWrap{border:0;border-radius:0}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{position:sticky;top:0;background:#fff;z-index:2;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);box-shadow:0 1px 0 var(--line)}
+tbody tr:last-child td{border-bottom:0}
 tr.clickable{cursor:pointer}tr.clickable:hover{background:var(--paper)}
-.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:.82rem;font-weight:700}
-.pill.confirmed{background:#e2f2ec;color:var(--teal)}.pill.cancelled{background:#fbe7e4;color:#b3261e}
-.pill.waitlisted{background:#fff3d9}.pill.requested{background:#e8eefc}
-#detail{position:fixed;right:0;top:0;height:100vh;width:min(480px,94vw);background:#fff;border-left:1.5px solid var(--line);
-  box-shadow:-18px 0 40px rgba(22,22,18,.14);padding:24px;overflow:auto;z-index:20}
+.empty{padding:26px 16px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:14px;margin-bottom:3px}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:12px;font-weight:700;white-space:nowrap}
+.pill.confirmed,.pill.paid,.pill.captured,.pill.success,.pill.issued{background:#e2f2ec;color:var(--teal)}
+.pill.cancelled,.pill.failed,.pill.refunded{background:#fbe7e4;color:var(--err)}
+.pill.waitlisted,.pill.pending,.pill.requested{background:#fff3d9}
+/* ---------- detail panel ---------- */
+#detail{position:fixed;right:0;top:0;height:100vh;height:100dvh;width:min(480px,94vw);background:#fff;border-left:1.5px solid var(--line);
+  box-shadow:-18px 0 40px rgba(22,22,18,.14);padding:18px;overflow:auto;z-index:40;font-size:13.5px}
 #detail[hidden]{display:none}
-.kv{display:grid;grid-template-columns:130px 1fr;gap:7px 12px;margin:14px 0}
+#detail h2{margin:12px 0 6px}
+.kv{display:grid;grid-template-columns:118px 1fr;gap:6px 12px;margin:12px 0}
 .kv dt{font-weight:700;color:var(--muted)}.kv dd{margin:0;word-break:break-word}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-.muted{color:var(--muted)} .small{font-size:.88rem}
-@media(max-width:820px){.layout{flex-direction:column}aside{width:100%;flex:none;height:auto;position:static}
-  aside nav{display:flex;flex-wrap:wrap;gap:4px}aside h4{flex-basis:100%}aside button.nav{width:auto}}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.muted{color:var(--muted)}.small{font-size:12.5px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all;background:var(--paper);
+  border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+/* ---------- loading / toast ---------- */
+.loading{display:flex;align-items:center;gap:11px;padding:20px 4px;color:var(--muted);font-weight:600}
+.spinner{width:20px;height:20px;flex:0 0 20px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--orange);
+  animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,#eceade 25%,#f7f7f2 50%,#eceade 75%);
+  background-size:200% 100%;animation:skel 1.2s ease-in-out infinite;margin:10px 0}
+@keyframes skel{to{background-position:-200% 0}}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;gap:8px;max-width:min(380px,92vw)}
+.toast{background:var(--ink);color:#fff;border-radius:11px;padding:11px 15px;font-size:13.5px;font-weight:600;
+  box-shadow:0 10px 28px rgba(22,22,18,.28);animation:toast-in .18s ease-out}
+.toast.err{background:var(--err)}.toast.ok{background:var(--teal)}
+@keyframes toast-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* sample editor */
+.sample-page{border:1px solid var(--line);border-radius:11px;padding:12px;margin-top:10px;background:#fff}
+.sample-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sample-head b{flex:1}
+/* ---------- mobile ---------- */
+@media(max-width:860px){
+  #topbar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:35;background:#fff;
+    border-bottom:1.5px solid var(--line);padding:10px 14px}
+  #topbar .brand{font-family:Mont,system-ui,sans-serif;font-weight:800;font-size:15px}
+  #menu-btn{background:#fff;border:1.5px solid #c9c9bf;border-radius:9px;width:38px;height:36px;cursor:pointer;
+    font-size:17px;line-height:1;color:var(--ink)}
+  .layout{display:block;min-height:0}
+  #sidebar{position:fixed;left:0;top:0;transform:translateX(-105%);transition:transform .2s ease;
+    box-shadow:18px 0 40px rgba(22,22,18,.16)}
+  #sidebar.open{transform:none}
+  #scrim{display:block;position:fixed;inset:0;background:rgba(22,22,18,.4);z-index:29;opacity:0;pointer-events:none;transition:opacity .2s}
+  #scrim.on{opacity:1;pointer-events:auto}
+  main{padding:16px 12px 50px}
+  body h1{font-size:22px!important}
+  .stat{min-width:calc(50% - 5px)}
+}
 </style>
 </head>
 <body>
+<header id="topbar">
+  <button id="menu-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sidebar">&#9776;</button>
+  <span class="brand">Unschool AI · Admin</span>
+</header>
+<div id="scrim"></div>
 <div class="layout">
-<aside>
+<aside id="sidebar">
   <div class="brand">Unschool AI</div>
   <div class="tag">Admin workspace · <a href="/workshop/">View site</a></div>
   <div id="who" class="small muted"></div>
   <nav id="nav" aria-label="Admin">
     <h4>Overview</h4>
-    <button class="nav" data-view="dashboard">Dashboard &amp; work queue</button>
+    <button class="nav" data-view="dashboard" type="button">Dashboard &amp; work queue</button>
     <h4>Enrolment</h4>
-    <button class="nav" data-view="registrations">Registrations</button>
-    <button class="nav" data-view="waitlist">Waitlist</button>
-    <button class="nav" data-view="learners">Learners</button>
+    <button class="nav" data-view="registrations" type="button">Registrations</button>
+    <button class="nav" data-view="waitlist" type="button">Waitlist</button>
+    <button class="nav" data-view="learners" type="button">Learners</button>
+    <button class="nav" data-view="payments" type="button">Payments</button>
     <h4>Teaching</h4>
-    <button class="nav" data-view="batches">Calendar &amp; batches</button>
-    <button class="nav" data-view="attendance">Attendance</button>
-    <button class="nav" data-view="certificates">Certificates</button>
+    <button class="nav" data-view="batches" type="button">Calendar &amp; batches</button>
+    <button class="nav" data-view="attendance" type="button">Attendance</button>
+    <button class="nav" data-view="certificates" type="button">Certificates</button>
     <h4>Catalogue</h4>
-    <button class="nav" data-view="catalogue">Workshops, courses, programs</button>
-    <button class="nav" data-view="instructors">Instructors</button>
+    <button class="nav" data-view="catalogue" type="button">Workshops, courses, programs</button>
+    <button class="nav" data-view="instructors" type="button">Instructors</button>
     <h4>Library</h4>
-    <button class="nav" data-view="books">Ebooks &amp; notify list</button>
+    <button class="nav" data-view="books" type="button">Ebooks &amp; notify list</button>
     <h4>Website</h4>
-    <button class="nav" data-view="content">Pages, FAQs, exercises</button>
+    <button class="nav" data-view="content" type="button">Pages, FAQs, exercises</button>
     <h4>Communication</h4>
-    <button class="nav" data-view="templates">Templates</button>
-    <button class="nav" data-view="outbox">Delivery log</button>
+    <button class="nav" data-view="templates" type="button">Templates</button>
+    <button class="nav" data-view="outbox" type="button">Delivery log</button>
     <h4>Reports &amp; settings</h4>
-    <button class="nav" data-view="reports">Reports</button>
-    <button class="nav" data-view="staff">Staff roles</button>
-    <button class="nav" data-view="audit">Audit log</button>
-    <button class="nav" data-view="system">System status</button>
+    <button class="nav" data-view="reports" type="button">Reports</button>
+    <button class="nav" data-view="staff" type="button">Staff roles</button>
+    <button class="nav" data-view="audit" type="button">Audit log</button>
+    <button class="nav" data-view="system" type="button">System status</button>
   </nav>
-  <p><button class="btn ghost small" id="logout" type="button">Log out</button></p>
+  <div class="logout-wrap"><button class="btn ghost small" id="logout" type="button">Log out</button></div>
 </aside>
 <main>
   <section id="login" class="card" style="max-width:520px">
@@ -95,6 +179,8 @@ tr.clickable{cursor:pointer}tr.clickable:hover{background:var(--paper)}
       <input id="login-email" type="email" autocomplete="username"/></div>
       <div class="field"><label for="login-password">Password</label>
       <input id="login-password" type="password" autocomplete="current-password"/></div>
+      <div class="field" id="login-totp-wrap" hidden><label for="login-totp">Authenticator code (6 digits)</label>
+      <input id="login-totp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"/></div>
     </div>
     <p><button class="btn" id="login-btn" type="button">Sign in</button></p>
     <p class="msg" id="login-msg" role="status"></p>
@@ -108,6 +194,7 @@ tr.clickable{cursor:pointer}tr.clickable:hover{background:var(--paper)}
 </main>
 </div>
 <aside id="detail" hidden aria-label="Record detail"></aside>
+<div id="toasts" aria-live="polite"></div>
 
 <script>
 var $=function(s,r){return (r||document).querySelector(s)};
@@ -115,65 +202,114 @@ var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelect
 function esc(s){return String(s===null||s===undefined?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmtDate(v){return v?new Date(v).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'—'}
 function feeText(r){return r&&r.fee_minor?'₹'+(r.fee_minor/100).toLocaleString('en-IN'):'Fee to be announced'}
-var creds={email:sessionStorage.getItem('ua-admin-email')||'',password:sessionStorage.getItem('ua-admin-password')||''};
-var state={view:'dashboard',catalogue:[],batches:[],regPage:1,regStatus:''};
+function moneyText(p){
+  if(!p)return '—';
+  var minor=p.amount_minor!==undefined?p.amount_minor:(p.fee_minor!==undefined?p.fee_minor:null);
+  if(minor!==null&&minor!==undefined)return '₹'+(Number(minor)/100).toLocaleString('en-IN');
+  if(p.amount!==undefined&&p.amount!==null)return '₹'+Number(p.amount).toLocaleString('en-IN');
+  return '—';
+}
+var creds={email:sessionStorage.getItem('ua-admin-email')||'',password:sessionStorage.getItem('ua-admin-password')||'',
+  totp:sessionStorage.getItem('ua-admin-totp')||''};
+var state={view:'dashboard',catalogue:[],batches:[],regPage:1,regStatus:'',showTest:false};
 function api(action,extra){
   var body=Object.assign({action:action,email:creds.email,password:creds.password},extra||{});
+  if(creds.totp&&body.totp===undefined)body.totp=creds.totp;
   return fetch('/workshop/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-    .then(function(r){return r.json().then(function(j){if(!r.ok||!j.ok)throw new Error(j.message||'Request failed');return j})});
+    .then(function(r){return r.json().then(function(j){
+      if(!r.ok||!j.ok){var e=new Error(j.message||'Request failed');
+        e.code=j.code;e.needs_totp=!!(j.needs_totp||j.needsTotp||j.code==='needs_totp'||j.code==='totp_required');e.data=j;throw e}
+      return j})});
 }
-function say(text,ok){var m=$('#msg');m.textContent=text||'';m.className='msg '+(ok===false?'err':'ok')}
-function table(headers,rowsHtml){
-  return '<div class="tableWrap"><table><thead><tr>'+headers.map(function(h){return '<th>'+esc(h)+'</th>'}).join('')+
-    '</tr></thead><tbody>'+(rowsHtml||'<tr><td colspan="'+headers.length+'">No records.</td></tr>')+'</tbody></table></div>';
+function toast(text,ok){
+  if(!text)return;
+  var t=document.createElement('div');
+  t.className='toast '+(ok===false?'err':'ok');t.textContent=text;
+  $('#toasts').appendChild(t);
+  setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t)},ok===false?6000:4000);
+}
+function say(text,ok){
+  var m=$('#msg');m.textContent=text||'';m.className='msg '+(ok===false?'err':'ok');
+  if(text)toast(text,ok);
+}
+function table(headers,rowsHtml,emptyTitle,emptyHint){
+  var body=rowsHtml||'<tr><td colspan="'+headers.length+'"><div class="empty"><b>'+
+    esc(emptyTitle||'No records yet')+'</b>'+esc(emptyHint||'Nothing to show here right now.')+'</div></td></tr>';
+  return '<div class="tableWrap"><table><thead><tr>'+headers.map(function(h){return '<th scope="col">'+esc(h)+'</th>'}).join('')+
+    '</tr></thead><tbody>'+body+'</tbody></table></div>';
 }
 function offeringOptions(selected){
   return state.catalogue.map(function(o){
-    var id=o.id,title=o.title;
-    return '<option value="'+esc(id)+'"'+(id===selected?' selected':'')+'>'+esc(title)+'</option>';
+    return '<option value="'+esc(o.id)+'"'+(o.id===selected?' selected':'')+'>'+esc(o.title)+'</option>';
   }).join('');
 }
 function loadCatalogue(){
   return api('catalogue_list').then(function(j){state.catalogue=j.offerings||[]}).catch(function(){state.catalogue=[]});
 }
+function loadingHtml(label){
+  return '<div class="card" aria-busy="true"><div class="loading"><span class="spinner" aria-hidden="true"></span>'+
+    esc(label||'Loading…')+'</div><div class="skel" style="width:72%"></div>'+
+    '<div class="skel" style="width:54%"></div><div class="skel" style="width:63%"></div></div>';
+}
 
 /* ---------- views ---------- */
 var VIEWS={
-dashboard:{title:'Dashboard & work queue',sub:'Counts exclude test entries. Every queue row opens its record.',render:function(el){
-  return api('dashboard').then(function(j){
-    state.batches=j.batches||[];
-    var c=j.counts;
-    var stats=[['Total registrations',c.total,''],['Requested',c.requested,'requested'],
-      ['Waitlisted',c.waitlisted,'waitlisted'],['Confirmed',c.confirmed,'confirmed'],
-      ['Published sessions',c.published_sessions,'batches']].map(function(s){
-      return '<button class="stat" data-stat="'+s[2]+'"><b>'+s[1]+'</b><span>'+s[0]+'</span></button>'}).join('');
-    var queue=(j.work_queue||[]).map(function(q){
-      return '<tr><td><span class="pill">'+esc(q.type)+'</span></td><td>'+esc(q.label)+
-        (q.detail?'<br/><span class="muted small">'+esc(q.detail)+'</span>':'')+'</td><td>'+fmtDate(q.since)+
-        '</td><td>'+esc(q.owner||'Unassigned')+'</td></tr>'}).join('');
-    el.innerHTML='<div class="stats">'+stats+'</div>'+
-      '<p class="small muted">Signed in as '+esc(j.actor)+' ('+esc(j.role)+') · Email sender: '+
-      (j.email_configured?esc(j.email_provider):'not configured — messages queue visibly as no_sender')+
-      ' · Test entries hidden: '+c.test_entries+'</p>'+
-      '<div class="card"><h2>Work queue</h2>'+table(['Type','Item','Since','Owner'],queue)+'</div>'+
-      '<div class="card"><h2>Not enabled yet (by plan)</h2><p class="muted">Checkout/payments and learner portal stay disabled until pricing, refund and support policies are approved.</p>'+
-      '<button class="btn ghost" disabled title="Enable after pricing/refund policy approval">Payments — disabled by plan</button> '+
-      '<button class="btn ghost" disabled title="Enable after identity/completion policy approval">Learner portal — disabled by plan</button></div>';
-    $$('[data-stat]',el).forEach(function(b){b.onclick=function(){
-      if(b.dataset.stat==='batches')go('batches');
-      else{state.regStatus=b.dataset.stat;go('registrations')}}});
-  });
+dashboard:{title:'Dashboard & work queue',sub:'Every queue row opens its record. Test entries are hidden unless you show them.',render:function(el){
+  function load(){
+    el.innerHTML=loadingHtml('Loading dashboard…');
+    return api('dashboard',{show_test:state.showTest}).then(function(j){
+      state.batches=j.batches||[];
+      var c=j.counts||{};
+      var stats=[['Total registrations',c.total,''],['Requested',c.requested,'requested'],
+        ['Waitlisted',c.waitlisted,'waitlisted'],['Confirmed',c.confirmed,'confirmed'],
+        ['Published sessions',c.published_sessions,'batches']].map(function(s){
+        return '<button class="stat" type="button" data-stat="'+s[2]+'"><b>'+(s[1]===undefined?'—':s[1])+'</b><span>'+s[0]+'</span></button>'}).join('');
+      var queue=(j.work_queue||[]).map(function(q,i){
+        return '<tr><td><span class="pill">'+esc(q.type)+'</span></td><td>'+esc(q.label||q.item||q.title||'—')+
+          (q.detail?'<br/><span class="muted small">'+esc(q.detail)+'</span>':'')+
+          (q.reference?'<br/><span class="muted small">'+esc(q.reference)+'</span>':'')+'</td><td>'+fmtDate(q.since||q.created_at)+
+          '</td><td>'+esc(q.owner||'Unassigned')+'</td>'+
+          '<td><button class="btn ghost small" type="button" data-queue="'+i+'">Open</button></td></tr>'}).join('');
+      el.innerHTML='<div class="stats">'+stats+'</div>'+
+        '<p class="small muted">Signed in as '+esc(j.actor)+' ('+esc(j.role)+') · Email sender: '+
+        (j.email_configured?esc(j.email_provider):'not configured — messages queue visibly as no_sender')+
+        ' · Test entries: '+(c.test_entries===undefined?'—':c.test_entries)+(state.showTest?' (shown)':' (hidden)')+'</p>'+
+        '<div class="card"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">Work queue</h2>'+
+        '<label class="check" style="padding:0"><input type="checkbox" id="d-show-test"'+(state.showTest?' checked':'')+'/> Show test entries</label></div>'+
+        table(['Type','Item','Since','Owner','Action'],queue,'Work queue is clear',
+          'Nothing needs attention. New requests, failed emails and batches without a join link will appear here.')+'</div>';
+      $$('[data-stat]',el).forEach(function(b){b.onclick=function(){
+        if(b.dataset.stat==='batches')go('batches');
+        else{state.regStatus=b.dataset.stat;go('registrations')}}});
+      $('#d-show-test').onchange=function(){state.showTest=this.checked;load()};
+      $$('[data-queue]',el).forEach(function(btn){btn.onclick=function(){
+        var q=(j.work_queue||[])[Number(btn.dataset.queue)]||{};
+        var regId=q.registration_id||(String(q.type||'').indexOf('regist')>=0||q.type==='unanswered_request'?q.id:null);
+        if(regId){openRegistration(regId);return}
+        if(q.view&&VIEWS[q.view]){go(q.view);return}
+        var t=String(q.type||'');
+        if(t.indexOf('email')===0||t.indexOf('outbox')>=0)go('outbox');
+        else if(t.indexOf('batch')>=0||t.indexOf('session')>=0)go('batches');
+        else if(t.indexOf('payment')>=0||t.indexOf('refund')>=0)go('payments');
+        else if(t.indexOf('certificate')>=0)go('certificates');
+        else if(t.indexOf('waitlist')>=0)go('waitlist');
+        else go('registrations');
+      }});
+    });
+  }
+  return load();
 }},
 registrations:{title:'Registrations',sub:'Search, filter, open a row for detail and actions. Archive replaces delete.',render:function(el){
-  el.innerHTML='<div class="card"><div class="row">'+
+  el.innerHTML='<div class="card"><div class="row filters">'+
     '<div class="field"><label>Search name, email, reference</label><input id="r-search"/></div>'+
     '<div class="field"><label>Status</label><select id="r-status"><option value="">All</option>'+
     ['requested','waitlisted','confirmed','cancelled'].map(function(s){return '<option'+(state.regStatus===s?' selected':'')+'>'+s+'</option>'}).join('')+'</select></div>'+
     '<div class="field"><label>Offering</label><select id="r-offering"><option value="">All offerings</option>'+offeringOptions()+'</select></div>'+
-    '<label class="small"><input type="checkbox" id="r-test"/> Include test</label>'+
+    '<label class="check"><input type="checkbox" id="r-test"/> Include test</label>'+
     '<button class="btn" id="r-load" type="button">Load</button>'+
     '<button class="btn ghost" id="r-csv" type="button">Export CSV</button></div>'+
-    '<div id="r-table"></div><p><button class="btn ghost small" id="r-prev" type="button">Previous</button> '+
+    '<div id="r-table">'+loadingHtml('Loading registrations…')+'</div>'+
+    '<p><button class="btn ghost small" id="r-prev" type="button">Previous</button> '+
     '<span id="r-page" class="small muted"></span> <button class="btn ghost small" id="r-next" type="button">Next</button></p></div>'+
     '<div class="card"><h2>Add registration</h2><div class="row">'+
     '<div class="field"><label>Full name</label><input id="a-name"/></div>'+
@@ -181,21 +317,27 @@ registrations:{title:'Registrations',sub:'Search, filter, open a row for detail 
     '<div class="field"><label>Offering (from catalogue)</label><select id="a-offering">'+offeringOptions()+'</select></div>'+
     '<button class="btn teal" id="a-add" type="button">Add as waitlisted</button></div></div>';
   function load(){
+    $('#r-table').innerHTML=loadingHtml('Loading registrations…');
     return api('registrations_list',{search:$('#r-search').value,status:$('#r-status').value,
       offering_id:$('#r-offering').value,include_test:$('#r-test').checked,page:state.regPage,page_size:25})
     .then(function(j){
       $('#r-page').textContent='Page '+j.page+' · '+j.total+' records';
       $('#r-table').innerHTML=table(['Reference','Learner','Offering','Status','Batch','Registered','Fee'],
         j.registrations.map(function(r){
-          return '<tr class="clickable" data-id="'+r.id+'"><td>'+esc(r.reference||'—')+(r.test?' <span class="pill">test</span>':'')+
+          return '<tr class="clickable" tabindex="0" data-id="'+r.id+'"><td>'+esc(r.reference||'—')+(r.test?' <span class="pill">test</span>':'')+
           '</td><td><b>'+esc(r.full_name)+'</b><br/><span class="muted small">'+esc(r.email)+'</span></td><td>'+
           esc(r.offering_id||r.workshop)+(r.level?'<br/><span class="muted small">'+esc(r.level)+'</span>':'')+
           '</td><td><span class="pill '+esc(r.status)+'">'+esc(r.status)+'</span></td><td>'+esc(r.batch_id||'—')+
-          '</td><td>'+fmtDate(r.created_at)+'</td><td>'+feeText(r)+'</td></tr>'}).join(''));
-      $$('#r-table tr.clickable').forEach(function(tr){tr.onclick=function(){openRegistration(tr.dataset.id)}});
+          '</td><td>'+fmtDate(r.created_at)+'</td><td>'+feeText(r)+'</td></tr>'}).join(''),
+        'No registrations match','Clear the search/filter above, or add a registration with the form below.');
+      $$('#r-table tr.clickable').forEach(function(tr){
+        tr.onclick=function(){openRegistration(tr.dataset.id)};
+        tr.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openRegistration(tr.dataset.id)}};
+      });
     }).catch(function(e){say(e.message,false)});
   }
   $('#r-load').onclick=function(){state.regPage=1;load()};
+  $('#r-search').onkeydown=function(e){if(e.key==='Enter'){state.regPage=1;load()}};
   $('#r-prev').onclick=function(){if(state.regPage>1){state.regPage--;load()}};
   $('#r-next').onclick=function(){state.regPage++;load()};
   $('#r-csv').onclick=function(){api('export_csv').then(function(j){
@@ -214,7 +356,56 @@ learners:{title:'Learners',sub:'One record per email; open Registrations to see 
   return api('learners_list').then(function(j){
     el.innerHTML='<div class="card">'+table(['Name','Email','Country','Time zone','Since'],
       (j.learners||[]).map(function(l){return '<tr><td>'+esc(l.full_name)+'</td><td>'+esc(l.email)+
-      '</td><td>'+esc(l.country||'—')+'</td><td>'+esc(l.time_zone||'—')+'</td><td>'+fmtDate(l.created_at)+'</td></tr>'}).join(''))+'</div>';
+      '</td><td>'+esc(l.country||'—')+'</td><td>'+esc(l.time_zone||'—')+'</td><td>'+fmtDate(l.created_at)+'</td></tr>'}).join(''),
+      'No learners yet','Learners appear here after their first registration. Add one from Registrations.')+'</div>';
+  });
+}},
+payments:{title:'Payments',sub:'Gateway payments and refunds. Amounts and statuses come straight from the payment records.',render:function(el){
+  return Promise.all([
+    api('payments_list'),
+    api('system_status').catch(function(){return null})
+  ]).then(function(rs){
+    var j=rs[0],sys=rs[1];
+    var payments=j.payments||j.rows||[];
+    var gatewayConfigured=j.gateway_configured;
+    if(gatewayConfigured===undefined&&sys&&sys.env){
+      var keys=Object.keys(sys.env).filter(function(k){return /razorpay/i.test(k)});
+      if(keys.length)gatewayConfigured=keys.every(function(k){return !!sys.env[k]});
+    }
+    var banner='';
+    if(gatewayConfigured===false){
+      banner='<div class="banner"><b>Razorpay keys pending:</b> add RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET / '+
+        'RAZORPAY_WEBHOOK_SECRET in Vercel (Project Settings → Environment Variables), then redeploy. '+
+        'Until then checkout cannot take live payments — nothing here is faked.</div>';
+    }else if(gatewayConfigured===true){
+      banner='<div class="banner" style="border-color:#bcd8cf;background:#eef7f3"><b style="color:var(--teal)">Razorpay configured.</b> '+
+        'Live gateway keys are present in Vercel.</div>';
+    }
+    var sysLine='';
+    if(sys&&sys.env){
+      var rz=Object.keys(sys.env).filter(function(k){return /razorpay|payment/i.test(k)});
+      if(rz.length)sysLine='<p class="small muted">Gateway settings (from System status): '+
+        rz.map(function(k){return esc(k)+': '+(sys.env[k]===true?'configured':sys.env[k]===false?'missing':esc(sys.env[k]))}).join(' · ')+'</p>';
+    }
+    el.innerHTML=banner+sysLine+'<div class="card">'+
+      table(['Payment','Learner','Offering','Amount','Status','Gateway ref','When','Actions'],
+      payments.map(function(p){
+        var st=String(p.status||'').toLowerCase();
+        var refundable=['paid','captured','success','succeeded','completed'].indexOf(st)>=0;
+        return '<tr><td>'+esc(p.reference||p.id||'—')+'</td><td><b>'+esc(p.full_name||p.learner_name||p.name||'—')+'</b>'+
+        (p.email?'<br/><span class="muted small">'+esc(p.email)+'</span>':'')+'</td><td>'+esc(p.offering_id||p.offering_title||p.workshop||'—')+
+        '</td><td>'+moneyText(p)+'</td><td><span class="pill '+esc(st)+'">'+esc(p.status||'—')+'</span></td>'+
+        '<td class="small">'+esc(p.gateway_payment_id||p.razorpay_payment_id||p.gateway_order_id||p.razorpay_order_id||'—')+'</td>'+
+        '<td>'+fmtDate(p.created_at)+'</td><td>'+
+        (refundable?'<button class="btn ghost small" type="button" data-refund="'+esc(p.id)+'">Refund</button>':'<span class="muted small">—</span>')+
+        '</td></tr>'}).join(''),
+      'No payments yet','Payments appear here once learners check out. If the banner above says keys are pending, add the Razorpay keys in Vercel first.')+'</div>';
+    $$('[data-refund]',el).forEach(function(btn){btn.onclick=function(){
+      if(!confirm('Refund this payment in full? This calls the gateway and cannot be undone here.'))return;
+      btn.disabled=true;
+      api('payment_refund',{id:btn.dataset.refund})
+      .then(function(r){say('Refund '+(r.status||'requested')+(r.refund_id?' · '+r.refund_id:''),true);go('payments')})
+      .catch(function(e){btn.disabled=false;say(e.message,false)})}});
   });
 }},
 batches:{title:'Calendar & batches',sub:'Pick from the catalogue — no slug typing. Publish, then invite the waitlist.',render:function(el){
@@ -236,11 +427,12 @@ batches:{title:'Calendar & batches',sub:'Pick from the catalogue — no slug typ
       state.batches.map(function(b){
         var ms=(sessionsBy[b.id]||[]).map(function(s){return fmtDate(s.starts_at)+' ('+esc(s.state)+')'}).join('<br/>');
         return '<tr><td><b>'+esc(b.name)+'</b><br/><span class="muted small">'+esc(b.id)+'</span></td><td>'+esc(b.offering_id)+
-        '</td><td>'+esc(b.capacity===null?'—':b.capacity)+'</td><td><span class="pill">'+esc(b.state)+'</span></td><td>'+(ms||'—')+
-        '</td><td><button class="btn ghost small" data-state="published" data-id="'+esc(b.id)+'">Publish</button> '+
-        '<button class="btn ghost small" data-state="closed" data-id="'+esc(b.id)+'">Close</button> '+
-        '<button class="btn ghost small" data-state="cancelled" data-id="'+esc(b.id)+'">Cancel</button> '+
-        '<button class="btn teal small" data-invite="'+esc(b.id)+'">Invite waitlist</button></td></tr>'}).join(''))+'</div>'+
+        '</td><td>'+esc(b.capacity===null||b.capacity===undefined?'—':b.capacity)+'</td><td><span class="pill">'+esc(b.state)+'</span></td><td>'+(ms||'—')+
+        '</td><td><button class="btn ghost small" type="button" data-state="published" data-id="'+esc(b.id)+'">Publish</button> '+
+        '<button class="btn ghost small" type="button" data-state="closed" data-id="'+esc(b.id)+'">Close</button> '+
+        '<button class="btn ghost small" type="button" data-state="cancelled" data-id="'+esc(b.id)+'">Cancel</button> '+
+        '<button class="btn teal small" type="button" data-invite="'+esc(b.id)+'">Invite waitlist</button></td></tr>'}).join(''),
+      'No batches yet','Create your first batch with the form above, publish it, then invite the waitlist.')+'</div>'+
       '<div id="invite-box"></div>';
     $('#b-create').onclick=function(){
       api('batch_save',{offering_id:$('#b-offering').value,name:$('#b-name').value,
@@ -254,27 +446,31 @@ batches:{title:'Calendar & batches',sub:'Pick from the catalogue — no slug typ
       api('batch_state',{id:btn.dataset.id,state:btn.dataset.state})
       .then(function(){say('Batch '+btn.dataset.state+'.',true);go('batches')}).catch(function(e){say(e.message,false)})}});
     $$('[data-invite]',el).forEach(function(btn){btn.onclick=function(){
+      $('#invite-box').innerHTML=loadingHtml('Loading eligible waitlist…');
       api('invitations_preview',{batch_id:btn.dataset.invite}).then(function(p){
         $('#invite-box').innerHTML='<div class="card"><h2>Invite waitlist — '+esc(p.batch.name)+'</h2>'+
         '<p>'+p.eligible.length+' eligible waitlisted learners in queue order. '+
         (p.send_enabled?'Sending emails each an expiring response link.':'<b>Publish the batch first — send is disabled while draft.</b>')+'</p>'+
         table(['Learner','Email','Waiting since'],p.eligible.map(function(r){
-          return '<tr><td>'+esc(r.full_name)+'</td><td>'+esc(r.email)+'</td><td>'+fmtDate(r.created_at)+'</td></tr>'}).join(''))+
-        '<p><button class="btn" id="send-invites" '+(p.send_enabled&&p.eligible.length?'':'disabled')+'>Send invitations</button></p></div>';
+          return '<tr><td>'+esc(r.full_name)+'</td><td>'+esc(r.email)+'</td><td>'+fmtDate(r.created_at)+'</td></tr>'}).join(''),
+          'Nobody eligible','No waitlisted learners for this offering yet. They will appear here in queue order.')+
+        '<p><button class="btn" type="button" id="send-invites" '+(p.send_enabled&&p.eligible.length?'':'disabled')+'>Send invitations</button></p></div>';
         var sb=$('#send-invites');if(sb)sb.onclick=function(){
           api('invitations_send',{batch_id:btn.dataset.invite}).then(function(r){
             say('Invited '+r.invited+' learners.'+(r.email_configured?'':' Email sender not configured — messages queued as no_sender.'),true);
           }).catch(function(e){say(e.message,false)})};
-      }).catch(function(e){say(e.message,false)})}});
+      }).catch(function(e){$('#invite-box').innerHTML='';say(e.message,false)})}});
   });
 }},
 attendance:{title:'Attendance',sub:'Confirmed roster per meeting. Mark present, absent or excused.',render:function(el){
   return api('attendance_list').then(function(j){
-    el.innerHTML='<div class="card"><div class="row"><div class="field"><label>Meeting</label><select id="at-session">'+
+    el.innerHTML='<div class="card"><div class="row filters"><div class="field"><label>Meeting</label><select id="at-session">'+
       (j.sessions||[]).map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.title||s.id)+' — '+fmtDate(s.starts_at)+'</option>'}).join('')+
       '</select></div><button class="btn" id="at-load" type="button">Load roster</button></div><div id="at-roster"></div></div>';
     function load(){
       var sid=$('#at-session').value;
+      if(!sid){$('#at-roster').innerHTML='<div class="empty"><b>No meetings yet</b>Create and publish a batch under Calendar &amp; batches first.</div>';return}
+      $('#at-roster').innerHTML=loadingHtml('Loading roster…');
       api('attendance_list',{session_id:sid}).then(function(r){
         var marks={};(r.marks||[]).forEach(function(m){marks[m.registration_id]=m.mark});
         $('#at-roster').innerHTML=table(['Learner','Reference','Mark','Actions'],
@@ -282,13 +478,14 @@ attendance:{title:'Attendance',sub:'Confirmed roster per meeting. Mark present, 
             return '<tr><td><b>'+esc(p.full_name)+'</b><br/><span class="muted small">'+esc(p.email)+'</span></td><td>'+esc(p.reference||'—')+
             '</td><td><span class="pill">'+esc(marks[p.id]||'unmarked')+'</span></td><td>'+
             ['present','absent','excused'].map(function(m){
-              return '<button class="btn ghost small" data-mark="'+m+'" data-reg="'+p.id+'">'+m+'</button>'}).join(' ')+'</td></tr>'}).join(''));
+              return '<button class="btn ghost small" type="button" data-mark="'+m+'" data-reg="'+p.id+'">'+m+'</button>'}).join(' ')+'</td></tr>'}).join(''),
+          'Roster is empty','Confirm learners into this batch first — confirmed learners appear here for marking.');
         $$('[data-mark]').forEach(function(btn){btn.onclick=function(){
           api('attendance_mark',{registration_id:btn.dataset.reg,session_id:sid,mark:btn.dataset.mark})
           .then(function(){say('Attendance saved.',true);load()}).catch(function(e){say(e.message,false)})}});
       }).catch(function(e){say(e.message,false)});
     }
-    $('#at-load').onclick=load;if($('#at-session').value)load();
+    $('#at-load').onclick=load;load();
   });
 }},
 certificates:{title:'Certificates',sub:'Issue from a confirmed registration detail. Verify/print at /workshop/verify/.',render:function(el){
@@ -298,7 +495,8 @@ certificates:{title:'Certificates',sub:'Issue from a confirmed registration deta
         return '<tr><td>'+esc(c.certificate_number)+'</td><td>'+esc(c.learner_name)+'</td><td>'+esc(c.offering_title)+
         '</td><td>'+fmtDate(c.issued_at)+'</td><td><span class="pill '+(c.status==='issued'?'confirmed':'cancelled')+'">'+esc(c.status)+'</span></td>'+
         '<td><a class="btn ghost small" target="_blank" href="/workshop/verify/?code='+esc(c.verification_code)+'">Verify / print</a> '+
-        (c.status==='issued'?'<button class="btn ghost small" data-revoke="'+c.id+'">Revoke</button>':'')+'</td></tr>'}).join(''))+'</div>';
+        (c.status==='issued'?'<button class="btn ghost small" type="button" data-revoke="'+c.id+'">Revoke</button>':'')+'</td></tr>'}).join(''),
+      'No certificates yet','Open a confirmed registration and use “Issue certificate” in its detail panel.')+'</div>';
     $$('[data-revoke]',el).forEach(function(btn){btn.onclick=function(){
       var reason=prompt('Reason for revoking this certificate?');if(reason===null)return;
       api('certificate_revoke',{id:btn.dataset.revoke,reason:reason})
@@ -315,9 +513,10 @@ catalogue:{title:'Catalogue',sub:'One catalogue for home, directories, detail, e
           :(o.fee?'₹'+Number(o.fee).toLocaleString('en-IN'):'To be announced');
         return '<tr><td><b>'+esc(o.title)+'</b><br/><span class="muted small">'+esc(o.id)+'</span></td><td>'+esc(o.kind)+
         '</td><td>'+esc(o.level||'—')+'</td><td>'+esc(o.hours||'—')+'</td><td>'+fee+'</td><td>'+esc(o.visibility||'public')+(o.archived?' (archived)':'')+
-        '</td><td><button class="btn ghost small" data-edit="'+esc(o.id)+'">Edit draft</button> '+
-        '<button class="btn teal small" data-publish="'+esc(o.id)+'">Publish</button> '+
-        '<button class="btn ghost small" data-archive="'+esc(o.id)+'">Archive</button></td></tr>'}).join(''))+'</div>'+
+        '</td><td><button class="btn ghost small" type="button" data-edit="'+esc(o.id)+'">Edit draft</button> '+
+        '<button class="btn teal small" type="button" data-publish="'+esc(o.id)+'">Publish</button> '+
+        '<button class="btn ghost small" type="button" data-archive="'+esc(o.id)+'">Archive</button></td></tr>'}).join(''),
+      'Catalogue is empty','Add an offering with the form below, save the draft, then publish it.')+'</div>'+
       '<div class="card"><h2>Edit / add offering (saves a draft revision)</h2><div class="row">'+
       '<div class="field"><label>ID (slug)</label><input id="o-id"/></div>'+
       '<div class="field"><label>Title</label><input id="o-title"/></div>'+
@@ -330,7 +529,8 @@ catalogue:{title:'Catalogue',sub:'One catalogue for home, directories, detail, e
       var o=state.catalogue.find(function(x){return x.id===btn.dataset.edit});
       $('#o-id').value=o.id;$('#o-title').value=o.title;$('#o-kind').value=o.kind;
       $('#o-level').value=o.level||'';$('#o-hours').value=o.hours||'';
-      $('#o-fee').value=o.fee_minor?o.fee_minor/100:(o.fee||'');window.scrollTo(0,document.body.scrollHeight)}});
+      $('#o-fee').value=o.fee_minor?o.fee_minor/100:(o.fee||'');$('#o-title').focus();
+      window.scrollTo(0,document.body.scrollHeight)}});
     $$('[data-publish]',el).forEach(function(btn){btn.onclick=function(){
       api('offering_publish',{id:btn.dataset.publish,visibility:'public'})
       .then(function(){say('Offering published.',true);go('catalogue')}).catch(function(e){say(e.message,false)})}});
@@ -347,7 +547,8 @@ instructors:{title:'Instructors',sub:'Assign instructors to batches.',render:fun
   return api('instructors_list').then(function(j){
     el.innerHTML='<div class="card">'+table(['Name','Email','Bio','Active'],
       (j.instructors||[]).map(function(i){return '<tr><td>'+esc(i.name)+'</td><td>'+esc(i.email||'—')+
-      '</td><td>'+esc(i.bio||'—')+'</td><td>'+(i.active?'Yes':'No')+'</td></tr>'}).join(''))+'</div>'+
+      '</td><td>'+esc(i.bio||'—')+'</td><td>'+(i.active?'Yes':'No')+'</td></tr>'}).join(''),
+      'No instructors yet','Add the first instructor with the form below.')+'</div>'+
       '<div class="card"><h2>Add instructor</h2><div class="row">'+
       '<div class="field"><label>Name</label><input id="i-name"/></div>'+
       '<div class="field"><label>Email</label><input id="i-email" type="email"/></div>'+
@@ -357,14 +558,108 @@ instructors:{title:'Instructors',sub:'Assign instructors to batches.',render:fun
       .then(function(){say('Instructor saved.',true);go('instructors')}).catch(function(e){say(e.message,false)})};
   });
 }},
-books:{title:'Ebooks & notify list',sub:'Only The Economics of Digital Labor is on the site. Notify-me opt-ins are book-specific.',render:function(el){
+books:{title:'Ebooks & notify list',sub:'Books, sample pages and notify-me opt-ins (book-specific).',render:function(el){
   return Promise.all([api('books_list'),api('notify_list')]).then(function(rs){
+    var books=rs[0].books||[];
     el.innerHTML='<div class="card"><h2>Books</h2>'+table(['Title','Author','Availability','Visibility'],
-      (rs[0].books||[]).map(function(b){return '<tr><td><b>'+esc(b.title)+'</b><br/><span class="muted small">'+esc(b.slug)+'</span></td><td>'+
-      esc(b.author)+'</td><td>'+esc(b.availability)+'</td><td>'+esc(b.visibility)+'</td></tr>'}).join(''))+'</div>'+
+      books.map(function(b){return '<tr><td><b>'+esc(b.title)+'</b><br/><span class="muted small">'+esc(b.slug)+'</span></td><td>'+
+      esc(b.author)+'</td><td>'+esc(b.availability)+'</td><td>'+esc(b.visibility)+'</td></tr>'}).join(''),
+      'No books yet','Books added to the library will appear here.')+'</div>'+
+      '<div class="card"><h2>Sample pages editor</h2>'+
+      '<div class="row filters"><div class="field"><label>Book</label><select id="bk-book">'+
+      books.map(function(b){return '<option value="'+esc(b.slug)+'">'+esc(b.title)+'</option>'}).join('')+'</select></div>'+
+      '<button class="btn" id="bk-load" type="button">Load sample pages</button>'+
+      '<div class="field"><label>Upload a sample file (PDF/image)</label><input id="bk-file" type="file"/></div>'+
+      '<button class="btn ghost" id="bk-upload" type="button">Upload</button></div>'+
+      '<div id="bk-pages"></div>'+
+      '<p class="actions"><button class="btn ghost small" id="bk-add" type="button">Add blank page</button>'+
+      '<button class="btn teal small" id="bk-save" type="button">Save sample order</button></p>'+
+      '<p class="small muted" id="bk-note"></p></div>'+
       '<div class="card"><h2>Notify-me subscribers ('+(rs[1].subscriptions||[]).length+')</h2>'+
       table(['Email','Book','Since'],(rs[1].subscriptions||[]).map(function(s){
-        return '<tr><td>'+esc(s.email)+'</td><td>'+esc(s.book_slug)+'</td><td>'+fmtDate(s.created_at)+'</td></tr>'}).join(''))+'</div>';
+        return '<tr><td>'+esc(s.email)+'</td><td>'+esc(s.book_slug)+'</td><td>'+fmtDate(s.created_at)+'</td></tr>'}).join(''),
+        'No subscribers yet','Readers who tap “Notify me” on a book page will be listed here.')+'</div>';
+    var pages=[]; /* items kept in the shape the API returned: string or object */
+    function pageTitle(p){return typeof p==='string'?'':(p.title||'')}
+    function pageBody(p){return typeof p==='string'?p:(p.body||p.text||p.content||p.url||p.path||'')}
+    function drawPages(){
+      var box=$('#bk-pages');
+      if(!pages.length){
+        box.innerHTML='<div class="empty"><b>No sample pages</b>Add a blank page below or upload a sample file, then save.</div>';
+        return;
+      }
+      box.innerHTML=pages.map(function(p,i){
+        return '<div class="sample-page"><div class="sample-head"><b>Page '+(i+1)+'</b>'+
+        '<button class="btn ghost small" type="button" data-up="'+i+'"'+(i===0?' disabled':'')+' aria-label="Move page '+(i+1)+' up">↑ Up</button>'+
+        '<button class="btn ghost small" type="button" data-down="'+i+'"'+(i===pages.length-1?' disabled':'')+' aria-label="Move page '+(i+1)+' down">↓ Down</button>'+
+        '<button class="btn ghost small" type="button" data-del="'+i+'">Remove</button></div>'+
+        (typeof p==='string'?'':'<div class="field" style="margin-bottom:8px"><label>Page title</label>'+
+          '<input data-ptitle="'+i+'" value="'+esc(pageTitle(p))+'"/></div>')+
+        '<div class="field"><label>'+(typeof p==='string'?'Page text':'Page text / file URL')+'</label>'+
+        '<textarea rows="4" data-pbody="'+i+'">'+esc(pageBody(p))+'</textarea></div></div>'}).join('');
+      $$('[data-up]',box).forEach(function(b){b.onclick=function(){syncPages();var i=+b.dataset.up;
+        var t=pages[i-1];pages[i-1]=pages[i];pages[i]=t;drawPages()}});
+      $$('[data-down]',box).forEach(function(b){b.onclick=function(){syncPages();var i=+b.dataset.down;
+        var t=pages[i+1];pages[i+1]=pages[i];pages[i]=t;drawPages()}});
+      $$('[data-del]',box).forEach(function(b){b.onclick=function(){syncPages();pages.splice(+b.dataset.del,1);drawPages()}});
+    }
+    function syncPages(){
+      $$('[data-pbody]').forEach(function(ta){
+        var i=+ta.dataset.pbody;
+        if(typeof pages[i]==='string')pages[i]=ta.value;
+        else{var key=pages[i].body!==undefined?'body':(pages[i].text!==undefined?'text':
+          (pages[i].content!==undefined?'content':(pages[i].url!==undefined?'url':'body')));
+          pages[i][key]=ta.value}
+      });
+      $$('[data-ptitle]').forEach(function(inp){pages[+inp.dataset.ptitle].title=inp.value});
+    }
+    function loadSamples(){
+      var book=$('#bk-book').value;
+      if(!book){$('#bk-pages').innerHTML='<div class="empty"><b>No book selected</b>Add a book first, then edit its sample pages here.</div>';return}
+      $('#bk-pages').innerHTML=loadingHtml('Loading sample pages…');
+      api('book_samples',{book:book}).then(function(j){
+        pages=(j.pages||j.samples||[]).slice();
+        $('#bk-note').textContent=pages.length+' sample page(s) loaded for '+book+'. Reorder with Up/Down, then Save.';
+        drawPages();
+      }).catch(function(e){
+        pages=[];drawPages();
+        $('#bk-note').textContent='Sample pages could not be loaded ('+e.message+'). You can still add pages below and save.';
+      });
+    }
+    $('#bk-load').onclick=loadSamples;
+    $('#bk-book').onchange=loadSamples;
+    $('#bk-add').onclick=function(){syncPages();pages.push({title:'',body:''});drawPages()};
+    $('#bk-save').onclick=function(){
+      syncPages();
+      api('book_samples_save',{book:$('#bk-book').value,pages:pages})
+      .then(function(){say('Sample pages saved ('+pages.length+').',true)})
+      .catch(function(e){say(e.message,false)});
+    };
+    $('#bk-upload').onclick=function(){
+      var f=$('#bk-file').files&&$('#bk-file').files[0];
+      if(!f){say('Choose a file first.',false);return}
+      say('Preparing upload…',true);
+      api('upload_signed_url',{filename:f.name,content_type:f.type||'application/octet-stream'}).then(function(j){
+        var signed=j.signed_url||j.signedUrl||j.upload_url||j.url;
+        if(!signed){
+          $('#bk-note').textContent='Storage pending: the server did not return a signed upload URL, so “'+f.name+
+            '” was not uploaded. Configure storage (Supabase bucket) and try again.';
+          say('Storage pending — file not uploaded.',false);return;
+        }
+        return fetch(signed,{method:'PUT',headers:{'Content-Type':f.type||'application/octet-stream'},body:f})
+        .then(function(r){
+          if(!r.ok)throw new Error('Upload failed (HTTP '+r.status+')');
+          syncPages();
+          pages.push({title:f.name,body:j.public_url||j.path||j.key||f.name});
+          drawPages();
+          say('Uploaded '+f.name+' — added as the last sample page. Save to keep this order.',true);
+        });
+      }).catch(function(e){
+        $('#bk-note').textContent='Storage pending: upload is not available yet ('+e.message+'). “'+f.name+'” was not uploaded.';
+        say('Storage pending — file not uploaded.',false);
+      });
+    };
+    loadSamples();
   });
 }},
 content:{title:'Website content',sub:'Pages, FAQs and playground exercises as versioned drafts. Publish makes them readable via the content API.',render:function(el){
@@ -372,8 +667,9 @@ content:{title:'Website content',sub:'Pages, FAQs and playground exercises as ve
     el.innerHTML='<div class="card">'+table(['Type','Slug','Title','State','Actions'],
       (j.items||[]).map(function(c){return '<tr><td>'+esc(c.type)+'</td><td>'+esc(c.slug)+'</td><td>'+esc(c.title)+
       '</td><td><span class="pill">'+esc(c.state)+'</span></td><td>'+
-      '<button class="btn teal small" data-cpublish="'+c.id+'">Publish</button> '+
-      '<button class="btn ghost small" data-cdraft="'+c.id+'">Back to draft</button></td></tr>'}).join(''))+'</div>'+
+      '<button class="btn teal small" type="button" data-cpublish="'+c.id+'">Publish</button> '+
+      '<button class="btn ghost small" type="button" data-cdraft="'+c.id+'">Back to draft</button></td></tr>'}).join(''),
+      'No content drafts yet','Create a page, FAQ or exercise with the form below, then publish it.')+'</div>'+
       '<div class="card"><h2>New / edit draft</h2><div class="row">'+
       '<div class="field"><label>Type</label><select id="c-type"><option>page</option><option>faq</option><option>exercise</option></select></div>'+
       '<div class="field"><label>Slug</label><input id="c-slug"/></div>'+
@@ -396,7 +692,8 @@ templates:{title:'Email templates',sub:'Receipt, waitlist, invitation, confirmat
     el.innerHTML='<p class="small muted">Sender: '+(j.email_provider?esc(j.email_provider):'not configured — messages queue as no_sender, never fake-sent')+'</p>'+
       '<div class="card">'+table(['Key','Subject','Body','Active'],
       (j.templates||[]).map(function(t){return '<tr><td>'+esc(t.key)+'</td><td>'+esc(t.subject)+
-      '</td><td class="small">'+esc(t.body_text)+'</td><td>'+(t.active?'Yes':'No')+'</td></tr>'}).join(''))+'</div>'+
+      '</td><td class="small">'+esc(t.body_text)+'</td><td>'+(t.active?'Yes':'No')+'</td></tr>'}).join(''),
+      'No templates yet','Save your first template with the form below (e.g. key “receipt”).')+'</div>'+
       '<div class="card"><h2>Edit template</h2><div class="row">'+
       '<div class="field"><label>Key</label><input id="t-key"/></div>'+
       '<div class="field"><label>Subject</label><input id="t-subject"/></div></div>'+
@@ -413,8 +710,9 @@ outbox:{title:'Delivery log',sub:'Queued, no-sender, sent, delivered, bounced, f
       (j.outbox||[]).map(function(m){return '<tr><td>'+esc(m.to_email)+'</td><td>'+esc(m.template_key||'—')+
       '</td><td><span class="pill">'+esc(m.status)+'</span></td><td>'+esc(m.attempts)+'</td><td class="small">'+esc(m.last_error||'—')+
       '</td><td>'+fmtDate(m.created_at)+'</td><td>'+
-      (['failed','no_sender','queued'].indexOf(m.status)>=0?'<button class="btn ghost small" data-retry="'+m.id+'">Retry</button>':'')+
-      '</td></tr>'}).join(''))+'</div>';
+      (['failed','no_sender','queued'].indexOf(m.status)>=0?'<button class="btn ghost small" type="button" data-retry="'+m.id+'">Retry</button>':'')+
+      '</td></tr>'}).join(''),
+      'No emails yet','Emails queue here when learners register or invitations are sent.')+'</div>';
     $$('[data-retry]',el).forEach(function(btn){btn.onclick=function(){
       api('outbox_retry',{id:btn.dataset.retry}).then(function(r){
         say('Retry result: '+r.result+'.',r.result==='sent');go('outbox')}).catch(function(e){say(e.message,false)})}});
@@ -429,9 +727,10 @@ reports:{title:'Reports',sub:'Plan metric definitions. Test entries excluded. Ze
        ['Published sessions',m.published_sessions],['Batches',m.batches],
        ['Seat utilisation',pct(m.seat_utilisation_pct)],['Email failures',pct(m.email_failure_pct)],
        ['Attendance',pct(m.attendance_pct)]].map(function(s){
-        return '<div class="stat"><b>'+s[1]+'</b><span>'+s[0]+'</span></div>'}).join('')+'</div>'+
+        return '<div class="stat" style="cursor:default"><b>'+s[1]+'</b><span>'+s[0]+'</span></div>'}).join('')+'</div>'+
       '<div class="card"><h2>By status</h2>'+table(['Status','Count'],
-      Object.keys(m.by_status).map(function(k){return '<tr><td>'+esc(k)+'</td><td>'+m.by_status[k]+'</td></tr>'}).join(''))+
+      Object.keys(m.by_status).map(function(k){return '<tr><td>'+esc(k)+'</td><td>'+m.by_status[k]+'</td></tr>'}).join(''),
+      'No registrations yet','Counts appear here as registrations come in.')+
       '<p class="small muted">Generated '+fmtDate(j.generated_at)+' · '+esc(j.timezone)+
       ' · Confirmed seats '+m.confirmed_seats+' / capacity '+m.total_capacity+
       ' · Email attempted '+m.email_attempted+', failed '+m.email_failed+'</p></div>';
@@ -439,20 +738,57 @@ reports:{title:'Reports',sub:'Plan metric definitions. Test entries excluded. Ze
 }},
 staff:{title:'Staff roles',sub:'Owner only. Named accounts with role checks on every API action.',render:function(el){
   return api('staff_list').then(function(j){
-    el.innerHTML='<div class="card">'+table(['Email','Role','Active','Actions'],
-      (j.staff||[]).map(function(s){return '<tr><td>'+esc(s.email)+'</td><td>'+esc(s.role)+'</td><td>'+(s.active?'Yes':'No')+
-      '</td><td>'+(s.active?'<button class="btn ghost small" data-revoke="'+s.id+'">Revoke</button>':'')+'</td></tr>'}).join(''))+'</div>'+
+    var staff=j.staff||[];
+    var showMfa=staff.some(function(s){return s.mfa_enabled!==undefined||s.mfa!==undefined});
+    el.innerHTML='<div class="card">'+table(showMfa?['Email','Role','Active','MFA','Actions']:['Email','Role','Active','Actions'],
+      staff.map(function(s){return '<tr><td>'+esc(s.email)+'</td><td>'+esc(s.role)+'</td><td>'+(s.active?'Yes':'No')+'</td>'+
+      (showMfa?'<td>'+((s.mfa_enabled||s.mfa)?'On':'Off')+'</td>':'')+
+      '<td>'+(s.active?'<button class="btn ghost small" type="button" data-revoke="'+s.id+'">Revoke</button>':'')+'</td></tr>'}).join(''),
+      'No staff accounts yet','Create the first staff account with the form below.')+'</div>'+
       '<div class="card"><h2>Add staff</h2><div class="row">'+
       '<div class="field"><label>Email</label><input id="s-email" type="email"/></div>'+
       '<div class="field"><label>Role</label><select id="s-role"><option>operations</option><option>instructor</option><option>editor</option><option>analyst</option></select></div>'+
       '<div class="field"><label>Temporary password (10+ chars)</label><input id="s-password" type="password"/></div>'+
       '<button class="btn" id="s-save" type="button">Create staff account</button></div>'+
-      '<p class="small muted">Share the temporary password privately, never in chat logs. MFA is not yet enabled — see build report.</p></div>';
+      '<p class="small muted">Share the temporary password privately, never in chat logs.</p></div>'+
+      '<div class="card"><h2>Two-factor authentication (MFA) for your account</h2>'+
+      '<p class="small muted">Enrol an authenticator app (Google Authenticator, Authy, 1Password…). '+
+      'After enrolment, sign-in asks for the 6-digit code as well as your password.</p>'+
+      '<p><button class="btn teal" id="mfa-enrol" type="button">Enrol MFA</button></p>'+
+      '<div id="mfa-box"></div></div>';
     $$('[data-revoke]',el).forEach(function(btn){btn.onclick=function(){
       api('staff_revoke',{id:btn.dataset.revoke}).then(function(){say('Staff access revoked.',true);go('staff')})
       .catch(function(e){say(e.message,false)})}});
     $('#s-save').onclick=function(){api('staff_save',{email:$('#s-email').value,role:$('#s-role').value,password:$('#s-password').value})
       .then(function(){say('Staff account created.',true);go('staff')}).catch(function(e){say(e.message,false)})};
+    $('#mfa-enrol').onclick=function(){
+      $('#mfa-box').innerHTML=loadingHtml('Generating MFA secret…');
+      api('mfa_enrol').then(function(r){
+        var otpauth=r.otpauth_url||r.otpauth||r.uri||'';
+        var secret=r.secret||r.manual_secret||'';
+        $('#mfa-box').innerHTML=
+          (otpauth?'<p class="small"><b>1.</b> Add this account in your authenticator app (scan via the app’s “enter setup key” / open this link on your phone):</p>'+
+            '<p class="mono"><a href="'+esc(otpauth)+'">'+esc(otpauth)+'</a></p>':'')+
+          (secret?'<p class="small"><b>Manual secret</b> (type this into the app if you cannot use the link):</p>'+
+            '<p class="mono">'+esc(secret)+'</p>':'')+
+          (!otpauth&&!secret?'<p class="msg err">The server did not return an enrolment secret. Nothing was enrolled.</p>':'')+
+          '<div class="row"><div class="field"><label for="mfa-code">2. Enter the 6-digit code from the app</label>'+
+          '<input id="mfa-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"/></div>'+
+          '<button class="btn" id="mfa-verify" type="button">Verify &amp; enable MFA</button></div>';
+        var vb=$('#mfa-verify');
+        if(vb)vb.onclick=function(){
+          var code=$('#mfa-code').value.trim();
+          if(!code){say('Enter the 6-digit code first.',false);return}
+          api('mfa_verify',{code:code,totp:code}).then(function(){
+            creds.totp=code;sessionStorage.setItem('ua-admin-totp',code);
+            say('MFA enabled. Future sign-ins will ask for your authenticator code.',true);
+            $('#mfa-box').innerHTML='<p class="msg ok">MFA is on for your account.</p>';
+          }).catch(function(e){say(e.message,false)});
+        };
+      }).catch(function(e){
+        $('#mfa-box').innerHTML='<p class="msg err">MFA enrolment failed: '+esc(e.message)+'</p>';
+      });
+    };
   });
 }},
 audit:{title:'Audit log',sub:'Owner only. Who changed what.',render:function(el){
@@ -460,24 +796,32 @@ audit:{title:'Audit log',sub:'Owner only. Who changed what.',render:function(el)
     el.innerHTML='<div class="card">'+table(['When','Actor','Action','Entity','Detail'],
       (j.audit||[]).map(function(a){return '<tr><td>'+fmtDate(a.created_at)+'</td><td>'+esc(a.actor)+
       '</td><td>'+esc(a.action)+'</td><td>'+esc(a.entity||'')+' '+esc(a.entity_id||'')+
-      '</td><td class="small">'+esc(a.detail?JSON.stringify(a.detail):'')+'</td></tr>'}).join(''))+'</div>';
+      '</td><td class="small">'+esc(a.detail?JSON.stringify(a.detail):'')+'</td></tr>'}).join(''),
+      'No audit entries yet','Admin actions will be recorded here as they happen.')+'</div>';
   });
 }},
 system:{title:'System status',sub:'Tables and environment presence only — never secret values.',render:function(el){
   return api('system_status').then(function(j){
-    el.innerHTML='<div class="card"><h2>Database tables</h2>'+table(['Table','Ready'],
-      Object.keys(j.tables).map(function(k){return '<tr><td>'+esc(k)+'</td><td>'+(j.tables[k]?'Yes':'No — run backend-plan SQL')+'</td></tr>'}).join(''))+
-      '<h2>Environment</h2>'+table(['Setting','Configured'],
-      Object.keys(j.env).map(function(k){return '<tr><td>'+esc(k)+'</td><td>'+esc(j.env[k]===true?'Yes':j.env[k]===false?'No':j.env[k]||'No')+'</td></tr>'}).join(''))+'</div>';
+    var env=j.env||{};
+    var rzMissing=Object.keys(env).some(function(k){return /razorpay/i.test(k)&&!env[k]});
+    el.innerHTML=(rzMissing?'<div class="banner"><b>Razorpay keys pending:</b> add RAZORPAY_KEY_ID / '+
+      'RAZORPAY_KEY_SECRET / RAZORPAY_WEBHOOK_SECRET in Vercel, then redeploy. See the Payments view.</div>':'')+
+      '<div class="card"><h2>Database tables</h2>'+table(['Table','Ready'],
+      Object.keys(j.tables||{}).map(function(k){return '<tr><td>'+esc(k)+'</td><td>'+(j.tables[k]?'Yes':'No — run backend-plan SQL')+'</td></tr>'}).join(''),
+      'No table info','The API returned no table checks.')+
+      '<h2 style="margin-top:18px">Environment</h2>'+table(['Setting','Configured'],
+      Object.keys(env).map(function(k){return '<tr><td>'+esc(k)+'</td><td>'+esc(env[k]===true?'Yes':env[k]===false?'No':env[k]||'No')+'</td></tr>'}).join(''),
+      'No environment info','The API returned no environment checks.')+'</div>';
   });
 }}
 };
 
 /* ---------- registration detail panel ---------- */
 function openRegistration(id){
+  var panel=$('#detail');
+  panel.hidden=false;panel.innerHTML=loadingHtml('Loading record…');
   api('registration_detail',{id:id}).then(function(j){
-    var r=j.registration,panel=$('#detail');
-    panel.hidden=false;
+    var r=j.registration;
     panel.innerHTML='<button class="btn ghost small" id="d-close" type="button">Close</button>'+
       '<h2>'+esc(r.full_name)+'</h2><span class="pill '+esc(r.status)+'">'+esc(r.status)+'</span>'+
       (r.test?' <span class="pill">test entry</span>':'')+(r.archived?' <span class="pill cancelled">archived</span>':'')+
@@ -490,13 +834,13 @@ function openRegistration(id){
       '<dt>Source</dt><dd>'+esc(r.source||'—')+'</dd><dt>Owner</dt><dd>'+esc(r.owner||'Unassigned')+'</dd>'+
       '<dt>Registered</dt><dd>'+fmtDate(r.created_at)+'</dd></dl>'+
       '<div class="actions">'+
-      '<button class="btn teal small" data-op="confirm">Confirm seat</button>'+
-      '<button class="btn ghost small" data-op="waitlist">Move to waitlist</button>'+
-      '<button class="btn ghost small" data-op="request">Move to requested</button>'+
-      '<button class="btn ghost small" data-op="contacted">Mark contacted</button>'+
-      '<button class="btn ghost small" data-op="cancel">Cancel</button>'+
-      (r.archived?'<button class="btn ghost small" data-op="restore">Restore</button>'
-                 :'<button class="btn ghost small" data-op="archive">Archive</button>')+'</div>'+
+      '<button class="btn teal small" type="button" data-op="confirm">Confirm seat</button>'+
+      '<button class="btn ghost small" type="button" data-op="waitlist">Move to waitlist</button>'+
+      '<button class="btn ghost small" type="button" data-op="request">Move to requested</button>'+
+      '<button class="btn ghost small" type="button" data-op="contacted">Mark contacted</button>'+
+      '<button class="btn ghost small" type="button" data-op="cancel">Cancel</button>'+
+      (r.archived?'<button class="btn ghost small" type="button" data-op="restore">Restore</button>'
+                 :'<button class="btn ghost small" type="button" data-op="archive">Archive</button>')+'</div>'+
       '<div class="field"><label>Transfer to batch</label><select id="d-batch">'+
       state.batches.map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.name)+' ('+esc(b.state)+')</option>'}).join('')+
       '</select></div><p><button class="btn ghost small" id="d-transfer" type="button">Transfer (keeps seat if destination full)</button></p>'+
@@ -509,14 +853,18 @@ function openRegistration(id){
       '<p><button class="btn small" id="d-cert" type="button">Issue certificate</button></p>'+
       '<h3>History</h3>'+table(['When','From','To','Actor'],
         (j.events||[]).map(function(e){return '<tr><td>'+fmtDate(e.created_at)+'</td><td>'+esc(e.from_status||'—')+
-        '</td><td>'+esc(e.to_status)+'</td><td>'+esc(e.actor||'')+'</td></tr>'}).join(''))+
+        '</td><td>'+esc(e.to_status)+'</td><td>'+esc(e.actor||'')+'</td></tr>'}).join(''),
+        'No history yet','Status changes will be listed here.')+
       '<h3>Emails</h3>'+table(['Template','Status','When'],
         (j.emails||[]).map(function(m){return '<tr><td>'+esc(m.template_key||'—')+'</td><td>'+esc(m.status)+
-        '</td><td>'+fmtDate(m.created_at)+'</td></tr>'}).join(''))+
+        '</td><td>'+fmtDate(m.created_at)+'</td></tr>'}).join(''),
+        'No emails yet','Messages to this learner will appear here.')+
       '<h3>Learner registrations</h3>'+table(['Reference','Offering','Status'],
         (j.learner_history||[]).map(function(h){return '<tr><td>'+esc(h.reference||'—')+'</td><td>'+
-        esc(h.offering_id||h.workshop)+'</td><td>'+esc(h.status)+'</td></tr>'}).join(''));
+        esc(h.offering_id||h.workshop)+'</td><td>'+esc(h.status)+'</td></tr>'}).join(''),
+        'No other registrations','This is the learner’s only registration so far.');
     $('#d-close').onclick=function(){panel.hidden=true};
+    $('#d-close').focus();
     $$('[data-op]',panel).forEach(function(btn){btn.onclick=function(){
       var op=btn.dataset.op;
       if(op==='cancel'&&!confirm('Cancel this registration and release any seat?'))return;
@@ -533,39 +881,102 @@ function openRegistration(id){
       api('certificate_issue',{registration_id:r.id,completed:r.status==='confirmed'})
       .then(function(res){say('Certificate issued: '+res.certificate.certificate_number+' · email '+res.email,true);openRegistration(id)})
       .catch(function(e){say(e.message,false)})};
-  }).catch(function(e){say(e.message,false)});
+  }).catch(function(e){panel.hidden=true;say(e.message,false)});
 }
 
 /* ---------- shell ---------- */
+function closeSidebar(){
+  $('#sidebar').classList.remove('open');$('#scrim').classList.remove('on');
+  $('#menu-btn').setAttribute('aria-expanded','false');
+}
 function go(view){
+  if(!VIEWS[view])view='dashboard';
   state.view=view;
-  $$('#nav .nav').forEach(function(b){b.classList.toggle('on',b.dataset.view===view)});
+  $$('#nav .nav').forEach(function(b){
+    var on=b.dataset.view===view;
+    b.classList.toggle('on',on);
+    if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  });
   $('#view-title').textContent=VIEWS[view].title;
   $('#view-sub').textContent=VIEWS[view].sub;
   say('');
-  var el=$('#view');el.innerHTML='<p class="muted">Loading…</p>';
+  closeSidebar();
+  var el=$('#view');el.innerHTML=loadingHtml('Loading '+VIEWS[view].title+'…');
   Promise.resolve(VIEWS[view].render(el)).catch(function(e){
-    el.innerHTML='<div class="card"><p class="msg err">'+esc(e.message)+'</p></div>'});
+    el.innerHTML='<div class="card"><p class="msg err">'+esc(e.message)+'</p>'+
+      '<p><button class="btn ghost small" type="button" id="view-retry">Retry</button></p></div>';
+    var rb=$('#view-retry');if(rb)rb.onclick=function(){go(view)};
+  });
 }
 $$('#nav .nav').forEach(function(b){b.onclick=function(){go(b.dataset.view)}});
+$('#nav').addEventListener('keydown',function(e){
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  var items=$$('#nav .nav'),i=items.indexOf(document.activeElement);
+  if(i<0)return;
+  e.preventDefault();
+  var next=items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length];
+  next.focus();
+});
+$('#menu-btn').onclick=function(){
+  var open=$('#sidebar').classList.toggle('open');
+  $('#scrim').classList.toggle('on',open);
+  this.setAttribute('aria-expanded',open?'true':'false');
+};
+$('#scrim').onclick=closeSidebar;
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){closeSidebar();$('#detail').hidden=true}
+});
 function enterApp(j){
   $('#login').hidden=true;$('#app').hidden=false;
   $('#who').textContent=(j.actor||'')+' · '+(j.role||'');
   loadCatalogue().then(function(){go('dashboard')});
 }
-$('#login-btn').onclick=function(){
-  creds={email:$('#login-email').value.trim(),password:$('#login-password').value};
+function needsTotp(e){
+  return !!(e&&(e.needs_totp||/totp|authenticator|two.factor|2fa|mfa/i.test(e.message||'')));
+}
+function revealTotp(message){
+  $('#login-totp-wrap').hidden=false;
+  var m=$('#login-msg');
+  m.textContent=message||'Enter the 6-digit code from your authenticator app, then sign in again.';
+  m.className='msg err';
+  $('#login-totp').focus();
+}
+function doLogin(){
+  creds={email:$('#login-email').value.trim(),password:$('#login-password').value,
+    totp:$('#login-totp').value.trim()};
+  var btn=$('#login-btn');btn.disabled=true;btn.textContent='Signing in…';
   api('login').then(function(j){
+    btn.disabled=false;btn.textContent='Sign in';
     sessionStorage.setItem('ua-admin-email',creds.email);
     sessionStorage.setItem('ua-admin-password',creds.password);
+    if(creds.totp)sessionStorage.setItem('ua-admin-totp',creds.totp);
+    else sessionStorage.removeItem('ua-admin-totp');
+    $('#login-msg').textContent='';
     enterApp(j);
-  }).catch(function(e){var m=$('#login-msg');m.textContent=e.message;m.className='msg err'});
-};
+  }).catch(function(e){
+    btn.disabled=false;btn.textContent='Sign in';
+    if(needsTotp(e)&&!creds.totp)revealTotp(e.message);
+    else if(needsTotp(e))revealTotp('That code was not accepted. Enter the current 6-digit code and try again.');
+    else{var m=$('#login-msg');m.textContent=e.message;m.className='msg err'}
+  });
+}
+$('#login-btn').onclick=doLogin;
+['login-email','login-password','login-totp'].forEach(function(id){
+  $('#'+id).addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
+});
 $('#logout').onclick=function(){
   sessionStorage.removeItem('ua-admin-email');sessionStorage.removeItem('ua-admin-password');
-  creds={email:'',password:''};$('#app').hidden=true;$('#login').hidden=false;$('#detail').hidden=true;
+  sessionStorage.removeItem('ua-admin-totp');
+  creds={email:'',password:'',totp:''};
+  $('#login-password').value='';$('#login-totp').value='';$('#login-totp-wrap').hidden=true;
+  $('#who').textContent='';
+  $('#app').hidden=true;$('#login').hidden=false;$('#detail').hidden=true;closeSidebar();
 };
-if(creds.password){api('login').then(enterApp).catch(function(){})}
+if(creds.password){
+  api('login').then(enterApp).catch(function(e){
+    if(needsTotp(e))revealTotp('Your session needs a fresh authenticator code. Enter it and sign in again.');
+  });
+}
 </script>
 </body>
 </html>
