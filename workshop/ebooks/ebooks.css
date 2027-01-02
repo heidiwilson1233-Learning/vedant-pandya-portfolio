@@ -24,3 +24,12 @@
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 .bwBrand{display:flex;flex-direction:column;align-items:center;gap:2px;border-top:1px solid #2e2e2a;padding:20px 16px 24px}.bwBrand img{width:min(250px,72vw);height:auto;display:block;filter:invert(1) hue-rotate(180deg)}.bwBrand p{margin:0;color:#fff;font-weight:600;text-align:center;font-size:.95rem}
+
+/* Compact book view */
+.courseTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,420px));gap:18px;justify-content:start}
+.bookTile{display:flex;gap:16px;align-items:flex-start;padding:16px}
+.bookTile .bookCover{flex:0 0 132px;width:132px;border-radius:10px;overflow:hidden}
+.bookTile .bookCover img{width:132px;height:auto;aspect-ratio:5/8;object-fit:cover;display:block}
+.bookTile h3{font-size:1.15rem;line-height:1.25;margin:6px 0}
+.bookTile p{font-size:.92rem;line-height:1.45}
+@media(max-width:560px){.courseTiles{grid-template-columns:1fr}.bookTile .bookCover{flex-basis:104px;width:104px}.bookTile .bookCover img{width:104px}}
