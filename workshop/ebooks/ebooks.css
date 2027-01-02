@@ -22,3 +22,5 @@
 #resumeBox{position:absolute;inset:auto 16px 84px auto;background:#fff;color:#222;padding:14px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.2)}
 :focus-visible{outline:3px solid #165d50;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.bwBrand{display:flex;flex-direction:column;align-items:center;gap:2px;border-top:1px solid #2e2e2a;padding:20px 16px 24px}.bwBrand img{width:min(250px,72vw);height:auto;display:block}.bwBrand p{margin:0;color:#fff;font-weight:600;text-align:center;font-size:.95rem}
