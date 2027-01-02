@@ -24,6 +24,8 @@ for path in paths:
     h = h.replace('Tools named in the module curriculum', 'Tools are introduced in the modules below')
     h = re.sub(r'\b(\d{2}) \1 ·', r'\1 ·', h)
     h = h.replace('Explore all 9 courses', 'Explore courses and programs')
+    if 'rel="icon"' not in h and '</head>' in h:
+        h = h.replace('</head>', '<link rel="icon" type="image/svg+xml" href="/workshop/favicon.svg"/></head>', 1)
     if 'audit-fix.js' not in h and '</body>' in h:
         h = h.replace('</body>', inject + '</body>')
     if h != orig:
