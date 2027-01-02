@@ -1,0 +1,10 @@
+[hidden]{display:none!important}
+.audit-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px auto;max-width:1100px;padding:14px 18px;background:#fff;border:1px solid #e5ddcf;border-radius:20px}
+.audit-bar input,.audit-bar select{min-height:44px;border-radius:12px;padding:8px 12px}
+.audit-bar button{min-height:44px;border-radius:999px;padding:8px 16px;cursor:pointer}
+.audit-bar button[aria-pressed="true"]{background:#173f35;color:#fff}
+.audit-summary{background:#fff7ed;border:1px solid #f0c9a8;border-radius:16px;padding:14px 16px;margin:12px 0;line-height:1.5}
+:focus-visible{outline:3px solid #0f766e;outline-offset:2px}
+@media(max-width:900px){header nav{display:none}header nav.audit-open{display:flex;flex-direction:column;position:absolute;top:64px;left:12px;right:12px;background:#fffdf7;padding:16px;border-radius:16px;z-index:50;box-shadow:0 12px 32px rgba(0,0,0,.18)}}
+@media(max-width:480px){.bookTile img{max-height:180px}.audit-bar{margin:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
