@@ -1,1 +1,1 @@
-{"rewrites":[{"destination":"/api/enroll","source":"/workshop/api/enroll"},{"destination":"/api/sessions","source":"/workshop/api/sessions"}]}
+{"rewrites": [{"destination": "/api/enroll", "source": "/workshop/api/enroll"}, {"destination": "/api/sessions", "source": "/workshop/api/sessions"}, {"source": "/workshop/api/admin", "destination": "/api/admin"}]}
