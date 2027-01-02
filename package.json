@@ -1,0 +1,8 @@
+{
+  "name": "vedant-pandya-portfolio",
+  "private": true,
+  "description": "Static portfolio/workshop site with Vercel serverless APIs. nodemailer is used only by api/_lib.js for Zoho SMTP sending.",
+  "dependencies": {
+    "nodemailer": "^6.9.14"
+  }
+}
